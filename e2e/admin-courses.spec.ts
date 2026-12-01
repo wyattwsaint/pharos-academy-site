@@ -1,9 +1,11 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 import { fullDateLabel, SEEDED_SCHOOL_YEAR, trackColumn } from '../src/lib/calendar/year.js';
 import { CATALOGUE } from '../src/lib/courses/catalogue.js';
 import { timeLabel } from '../src/lib/courses/schedule.js';
 import { clashWarnings, meetingSlots, runningTracks } from '../src/lib/courses/slots.js';
+import { AXE_TAGS, describeViolation } from './axe.js';
 import { signIn, SUITE_RETIRED_COURSE } from './suite-admin.js';
 import { ensureUnstaffedCourse, UNSTAFFED } from './unstaffed-course.js';
 
@@ -285,6 +287,65 @@ test.describe('saving a class', () => {
     await page.goto(`/classes/${SUBJECT.slug}`);
     await expect(page.locator('.coursefacts')).toBeVisible();
     await expect(page.locator('.coursefact-note')).toHaveCount(0);
+  });
+
+  test('closes a class for the year, and the application offers none of it (#330)', async ({
+    page,
+    browser,
+  }) => {
+    /*
+     * The subject course, closed and reopened in a `finally`: the public specs
+     * read this same database, and a class left closed would vanish from the
+     * application under them.
+     */
+    const KEY = `${SUBJECT.slug}:${SUBJECT.enrolmentUnits[0]}`;
+    const box = page.getByRole('checkbox', { name: 'Closed for this year' });
+    try {
+      await page.goto(`/admin/courses/${SUBJECT.slug}`);
+      await expect(box).not.toBeChecked();
+      await box.check();
+      await page.getByRole('button', { name: 'Save' }).click();
+      await expect(page.getByTestId('save-banner')).toHaveAttribute('data-ok', 'true');
+
+      await page.goto('/classes');
+      await expect(
+        page.locator(`.classcard[data-course="${SUBJECT.slug}"] [data-badge="closed"]`),
+      ).toHaveCount(1);
+
+      await page.goto(`/classes/${SUBJECT.slug}`);
+      await expect(page.locator('[data-badge="closed"]').first()).toBeVisible();
+      const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+      expect(violations.map(describeViolation)).toEqual([]);
+
+      await page.goto('/admissions/apply');
+      await expect(page.locator(`input[value^="${SUBJECT.slug}:"]`)).toHaveCount(0);
+
+      // A key posted anyway — a stale tab, a hand-made form — is dropped and named.
+      const unscripted = await browser.newContext({ javaScriptEnabled: false });
+      try {
+        const served = await unscripted.newPage();
+        await served.goto('/admissions/apply');
+        await served.fill('input[name="child-0-name"]', 'Suite Child');
+        const update = served.getByRole('button', { name: 'Update the totals' });
+        await update.evaluate((button, key) => {
+          const input = document.createElement('input');
+          input.type = 'checkbox';
+          input.name = 'child-0-classes';
+          input.value = key;
+          input.checked = true;
+          (button as HTMLButtonElement).form!.append(input);
+        }, KEY);
+        await update.click();
+        await expect(served.getByText('is not open this year').first()).toBeVisible();
+      } finally {
+        await unscripted.close();
+      }
+    } finally {
+      await page.goto(`/admin/courses/${SUBJECT.slug}`);
+      await box.uncheck();
+      await page.getByRole('button', { name: 'Save' }).click();
+      await expect(page.getByTestId('save-banner')).toHaveAttribute('data-ok', 'true');
+    }
   });
 
   test('saves a class with no instructor, and the list says one is wanted', async ({ page }) => {
