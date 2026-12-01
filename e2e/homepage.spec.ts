@@ -709,3 +709,24 @@ test.describe('the registration call to action', () => {
     await expect(page.locator('a.register')).toHaveCount(0);
   });
 });
+
+/**
+ * The builder's credit in the footer (#332). The href and name are unit-tested
+ * in `site-credit.test.ts`; what needs a browser is that the footer on more
+ * than one page renders them as one external link with a decorative wordmark.
+ */
+test.describe('the footer credit', () => {
+  for (const path of ['/', STAFF_PATH]) {
+    test(`${path} credits MWA Forge in the footer`, async ({ page }) => {
+      await page.goto(path);
+      const credit = page
+        .locator('.site-footer')
+        .getByRole('link', { name: 'Website by MWA Forge', exact: true });
+      await expect(credit).toHaveCount(1);
+      await expect(credit).toHaveAttribute('href', 'https://mwaforge.com/');
+      await expect(credit).toHaveAttribute('rel', 'external');
+      await expect(credit.locator('svg')).toHaveAttribute('aria-hidden', 'true');
+      await expect(credit.locator('svg')).toBeVisible();
+    });
+  }
+});
