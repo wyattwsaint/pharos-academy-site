@@ -34,6 +34,14 @@ import {
 
 let db: Db;
 
+/** Jill's spring-new classes (#328), Drawing & Painting Grades 5–8 only per the ruling. */
+const SPRING_FOUR: readonly string[] = [
+  'drawing-and-painting-grades-5-8',
+  'pilgrims-progress-for-kids',
+  'insect-explorers',
+  'what-is-a-community',
+];
+
 beforeEach(async () => {
   db = await createEphemeralDatabase();
 });
@@ -47,7 +55,24 @@ describe('the seeded catalogue', () => {
   it('reads back exactly what was seeded, field for field', async () => {
     const stored = await listCourses(db);
     const expected = [...CATALOGUE].sort((a, b) => a.title.localeCompare(b.title));
-    expect(stored).toEqual(expected.map((course) => ({ ...course, days: [...course.days], stages: [...course.stages], dates: [...course.dates] })));
+    // The seed highlights nothing; migration 0034 then marks the spring four.
+    expect(stored).toEqual(
+      expected.map((course) => ({
+        ...course,
+        days: [...course.days],
+        stages: [...course.stages],
+        dates: [...course.dates],
+        highlighted: SPRING_FOUR.includes(course.slug),
+      })),
+    );
+  });
+
+  it('highlights exactly the four spring classes after migrations (#328)', async () => {
+    const highlighted = (await listCourses(db))
+      .filter((course) => course.highlighted)
+      .map((course) => course.slug)
+      .sort();
+    expect(highlighted).toEqual([...SPRING_FOUR].sort());
   });
 
   it('keeps Algebra 1’s age range null on both ends', async () => {

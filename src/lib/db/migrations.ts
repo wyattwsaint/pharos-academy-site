@@ -1206,10 +1206,14 @@ export const MIGRATIONS: readonly Migration[] = [
      * #328: the office can mark a class as one the site highlights — a "New
      * this spring" badge, the Classes page's box and the home page's section.
      * A boolean, default false, so every existing row is unmarked until ticked.
+     * Then the four classes new this spring (Jill's email, 2026-11-30) are
+     * ticked once; Drawing and Painting is the Grades 5–8 class only, per the
+     * maintainer's ruling. From here on the office ticks and unticks them.
      */
     id: '0034-a-course-can-be-highlighted',
     statements: [
       `alter table courses add column if not exists highlighted boolean not null default false`,
+      `update courses set highlighted = true where slug in ('drawing-and-painting-grades-5-8', 'pilgrims-progress-for-kids', 'insect-explorers', 'what-is-a-community')`,
     ],
   },
 ];
