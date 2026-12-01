@@ -38,15 +38,22 @@ export type Db = NeonHttpDatabase<typeof schema>;
  * (#47). A failure rejects, so the request that needed the store fails loudly
  * instead of rendering a page against a half-built schema.
  */
-export const getDb: () => Promise<Db> = once(open);
+export const getDb: () => Promise<Db> = once(() => open());
 
 /**
  * One shared run of `start`, however many callers arrive before it settles.
  *
- * The promise is module state in the caller (`getDb` below), so it is once per
- * process: N cold requests await one bootstrap rather than starting N. A
- * rejection is not cached — the request that saw it fails, and the next one
- * tries again rather than the lambda serving errors until it is recycled.
+ * The promise is module state in the caller (`getDb` above), so it is once per
+ * process: N cold requests in one process await one bootstrap rather than
+ * starting N. A rejection is not cached — the request that saw it fails, and
+ * the next one tries again rather than the lambda serving errors until it is
+ * recycled. So a migration that keeps failing is retried, and logged, on every
+ * request until it is fixed.
+ *
+ * Per process, not per deployment: cold lambdas in separate processes can run
+ * the same pending migration at the same moment. There is no cross-process
+ * lock over Neon's HTTP driver; what makes that safe is that every statement
+ * is idempotent and the applied-ids insert ignores a conflict.
  */
 export function once<T>(start: () => Promise<T>): () => Promise<T> {
   let pending: Promise<T> | undefined;
@@ -65,12 +72,25 @@ export function once<T>(start: () => Promise<T>): () => Promise<T> {
  * automatic path by which a merged migration reaches the database.
  *
  * `runMigrations` is idempotent, so on an up-to-date database this costs the
- * applied-ids query and nothing else. `SKIP_RUNTIME_MIGRATIONS` set to anything
- * lets a locked-down environment refuse: no statement is sent, and the handle
- * is returned as it was before this existed.
+ * `_migrations` create-if-not-exists and the applied-ids query, and no
+ * migration statement.
+ *
+ * **Production only** — `VERCEL_ENV=production`. Preview deployments and a
+ * local `astro dev` with `.env.local` reach the very same Neon endpoint, so
+ * migrating there would apply an unreviewed branch's migrations to the
+ * school's live data on its first request. Elsewhere `npm run db:migrate` stays
+ * the deliberate, by-hand path. `SKIP_RUNTIME_MIGRATIONS` set to anything lets
+ * production refuse too: no statement is sent either way.
  */
 export async function bootstrap(db: Db, env: Record<string, string | undefined> = process.env): Promise<Db> {
-  if (env.SKIP_RUNTIME_MIGRATIONS?.trim()) return db;
+  if (env.SKIP_RUNTIME_MIGRATIONS?.trim()) {
+    console.info('[db] bootstrap skipped: SKIP_RUNTIME_MIGRATIONS is set');
+    return db;
+  }
+  if (env.VERCEL_ENV !== 'production') {
+    console.info('[db] bootstrap skipped: not production (VERCEL_ENV is not "production")');
+    return db;
+  }
   const ran = await runMigrations(db);
   console.info(
     ran.length
@@ -80,7 +100,14 @@ export async function bootstrap(db: Db, env: Record<string, string | undefined> 
   return db;
 }
 
-async function open(): Promise<Db> {
+/**
+ * Open the handle `getDb` shares. `connectNeon` is the seam a test replaces
+ * with a PGlite so the Neon branch's bootstrap is observable; production never
+ * passes it.
+ */
+export async function open(
+  connectNeon: (url: string) => Db = (url) => drizzleNeon(url, { schema }),
+): Promise<Db> {
   const suite = suiteAdmin();
   if (suite) {
     // Suite mode, and it is deliberately all-or-nothing: an ephemeral database
@@ -109,7 +136,7 @@ async function open(): Promise<Db> {
   if (url) {
     // Only Neon is bootstrapped: the ephemeral paths above and below migrate
     // on creation, and must not migrate twice.
-    return bootstrap(drizzleNeon(url, { schema }));
+    return bootstrap(connectNeon(url));
   }
 
   if (isProduction()) {

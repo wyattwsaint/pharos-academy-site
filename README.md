@@ -61,7 +61,7 @@ source reads is missing from it.
 | --- | --- |
 | `DATABASE_URL` | Neon. Also `POSTGRES_URL`, whichever the integration wrote |
 | `ISR_BYPASS_TOKEN` | Lets a revalidation request past the CDN cache. Compiled in by the build unless set |
-| `SKIP_RUNTIME_MIGRATIONS` | Optional. Set, and the server stops applying pending migrations on first use (#47) |
+| `SKIP_RUNTIME_MIGRATIONS` | Optional. Set, and production stops applying pending migrations on first use (#47). Preview and local never do |
 | `BREAK_GLASS_PASSWORD` | The way back in when both admins are locked out ([#18](https://github.com/wyattwsaint/pharos-academy-site/issues/18) §4) |
 | `SEED_*_PASSWORD` | Read by `npm run db:seed` when it creates the named accounts |
 | `GMAIL_USER` | The school's Gmail address, the SMTP login. Half of the route the site sends on today |
@@ -95,13 +95,24 @@ deployment, and the deployed pages read it directly — so a PR whose code expec
 Neon does not have would deploy green and then serve 500s, while `npm run check`, vitest and
 the PR's own Playwright run stay green on PGlite with the migrations already applied.
 
-So the server applies them itself ([#47](https://github.com/wyattwsaint/pharos-academy-site/issues/47)):
+So the production deployment applies them itself ([#47](https://github.com/wyattwsaint/pharos-academy-site/issues/47)):
 the first request in a process that needs the store runs every pending migration before it
-reads (`getDb` in [`src/lib/db/client.ts`](src/lib/db/client.ts)). Concurrent cold requests
-await one shared run; an up-to-date database costs only the applied-ids check; a failing migration fails the
-request instead of rendering — and ISR-caching — a half-built page. The log line
-`[db] bootstrap …` says what it applied. `SKIP_RUNTIME_MIGRATIONS` set to anything turns it
-off, and `npm run db:migrate` still applies them by hand.
+reads (`getDb` in [`src/lib/db/client.ts`](src/lib/db/client.ts)).
+
+- **Production only** (`VERCEL_ENV=production`). Preview deployments and a local
+  `astro dev` reach the same Neon endpoint, so migrating there would put an unreviewed
+  branch's schema on the school's live data. They never migrate; `npm run db:migrate` is
+  still the by-hand path, unchanged.
+- **One run per process, not per deployment.** Concurrent cold requests in one process
+  await one shared run. Cold lambdas in separate processes can run the same pending
+  migration at once — there is no cross-process lock over Neon's HTTP driver — which is
+  safe because every statement is idempotent.
+- **Up to date costs a check:** the `_migrations` create-if-not-exists and the applied-ids
+  query, no migration statement.
+- **A failing migration fails the request**, instead of rendering — and ISR-caching — a
+  half-built page. It is retried, and logged, on every request until it is fixed.
+- The log line `[db] bootstrap …` says what it applied, or why it skipped.
+  `SKIP_RUNTIME_MIGRATIONS` set to anything turns it off in production too.
 
 A migration that adds rows meant to carry a file — the policies do — needs `npm run db:seed`
 in the same sitting. The bytes live in `docs/mirror/`, not in the migration, so until the seed
