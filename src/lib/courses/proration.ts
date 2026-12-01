@@ -25,6 +25,7 @@
  * no counts — every application sent before this shipped — is full price.
  */
 
+import { offeringKey, type Offering } from '../application/offerings.js';
 import type { SchoolYear } from '../calendar/year.js';
 import type { Course, EnrolmentUnit } from './course.js';
 import { meetingDatesOn } from './slots.js';
@@ -69,6 +70,37 @@ export function meetingCounts(
 export function proratedPrice(full: number, counts: MeetingCounts | null | undefined): number {
   if (!counts || counts.total === 0) return full;
   return Math.round((counts.remaining / counts.total) * full);
+}
+
+/**
+ * Today's counts for every prorated offering in `offerings`, by offering key.
+ * An offering that does not prorate is absent, which prices it in full.
+ */
+export function countsFor(
+  year: SchoolYear,
+  offerings: readonly Offering[],
+  today: string,
+): FrozenCounts {
+  const counts: Record<string, MeetingCounts> = {};
+  for (const offering of offerings) {
+    const one = meetingCounts(year, offering, today);
+    if (one !== null) counts[offeringKey(offering)] = one;
+  }
+  return counts;
+}
+
+/**
+ * The offerings a family can still choose: every one but a prorated offering
+ * with no meetings left (`remaining` 0). The last meeting's own day still
+ * counts, so an offering is on offer until the day after it.
+ */
+export function stillOffered(offerings: readonly Offering[], counts: FrozenCounts): Offering[] {
+  return offerings.filter((offering) => !hasEnded(counts[offeringKey(offering)]));
+}
+
+/** Whether a prorated offering has no meetings left. No counts never has. */
+export function hasEnded(counts: MeetingCounts | undefined): boolean {
+  return counts !== undefined && counts.remaining === 0;
 }
 
 /**

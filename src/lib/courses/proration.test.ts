@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { offeringPrice } from '../application/application.js';
+import { offeringKey, offeringsOf } from '../application/offerings.js';
 import type { SchoolYear } from '../calendar/year.js';
 import { SEEDED_MONEY_SETTINGS } from '../money/settings.js';
 import { CATALOGUE } from './catalogue.js';
 import type { Course } from './course.js';
-import { meetingCounts } from './proration.js';
+import { countsFor, meetingCounts, proratedPrice, stillOffered } from './proration.js';
 
 /**
  * #334 — a prorating course is priced on the application at the share of its
@@ -45,5 +46,35 @@ describe('the prorated price (#334)', () => {
     // 24 Sep itself and the five after it, of eight: $420 × 6/8.
     expect(counts).toEqual({ remaining: 6, total: 8 });
     expect(offeringPrice(offering, settings, counts)).toBe(315);
+  });
+
+  it('charges a family applying before the first meeting the full price', () => {
+    const offering = { course: prorating, unit: 'year' as const };
+    const counts = meetingCounts(year, offering, '2026-08-15');
+
+    expect(counts).toEqual({ remaining: 8, total: 8 });
+    expect(offeringPrice(offering, settings, counts)).toBe(420);
+  });
+
+  it('stops offering a class with no meetings left, and keeps one that has a meeting today', () => {
+    // Sold by the year or by either semester, so the fall can end on its own.
+    const offerings = offeringsOf([{ ...prorating, enrolmentUnits: ['year', 'fall', 'spring'] }]);
+    const fallKey = 'letter-of-the-week:fall';
+
+    // 2 Oct: the fall's last meeting was yesterday; the year and spring go on.
+    const afterFall = countsFor(year, offerings, '2026-10-02');
+    expect(afterFall[fallKey]).toEqual({ remaining: 0, total: 4 });
+    expect(stillOffered(offerings, afterFall).map(offeringKey)).not.toContain(fallKey);
+    expect(stillOffered(offerings, afterFall).map(offeringKey)).toContain('letter-of-the-week:spring');
+
+    // 1 Oct: the last fall meeting is today, so the fall is still on offer.
+    expect(stillOffered(offerings, countsFor(year, offerings, '2026-10-01')).map(offeringKey)).toContain(fallKey);
+  });
+
+  it('rounds to the whole dollar', () => {
+    // $420 × 3/7 = $180, × 2/7 = $120; $100 × 1/3 = $33.33 → $33, × 2/3 = $66.67 → $67.
+    expect(proratedPrice(100, { remaining: 1, total: 3 })).toBe(33);
+    expect(proratedPrice(100, { remaining: 2, total: 3 })).toBe(67);
+    expect(proratedPrice(420, { remaining: 3, total: 7 })).toBe(180);
   });
 });
