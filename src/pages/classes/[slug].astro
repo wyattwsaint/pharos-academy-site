@@ -6,6 +6,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getSchoolDetails } from '../../lib/admin/school-details.js';
 import { getSchoolYear } from '../../lib/calendar/store.js';
 import { ageLine } from '../../lib/courses/ages.js';
+import { CLOSED_FOR_YEAR_NOTICE } from '../../lib/courses/closed.js';
 import { courseMeetings } from '../../lib/courses/meetings.js';
 import { priceSummary } from '../../lib/courses/pricing.js';
 import { coursesOnTrack, timeLabel } from '../../lib/courses/schedule.js';
@@ -163,9 +164,8 @@ const jsonLd = retired
       <section class="band band-quiet" data-section="class-closed">
         <div class="wide">
           <p class="sub">
-            We are not taking new students for this class this year, and it cannot be chosen on the
-            application. We plan to offer it again — <a href={INQUIRY_HREF}>ask us</a> about next
-            year.
+            {CLOSED_FOR_YEAR_NOTICE} It cannot be chosen on the application this year —
+            <a href={INQUIRY_HREF}>ask us</a> about next year.
           </p>
         </div>
       </section>

@@ -1,5 +1,6 @@
 ---
 import ClassBadge from '../classes/ClassBadge.astro';
+import { CLOSED_FOR_YEAR_NOTICE } from '../../lib/courses/closed.js';
 import type { Course } from '../../lib/courses/course.js';
 import { cellMeta } from '../../lib/home/cell-meta.js';
 import {
@@ -111,7 +112,7 @@ function metaFor(entry: ClassEntry): string {
                           </button>
                           <div class="class-panel" id={`class-${entry.id}`} data-disclosure-panel>
                             {entry.description}
-                            {closed && ' Not open this year. We plan to offer it again.'}
+                            {closed && ` ${CLOSED_FOR_YEAR_NOTICE}`}
                           </div>
                         </div>
                         );

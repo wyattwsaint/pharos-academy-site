@@ -1,8 +1,10 @@
 ---
+import ClassBadge from '../../components/classes/ClassBadge.astro';
 import ClassesHeader from '../../components/classes/ClassesHeader.astro';
 import CourseFacts from '../../components/classes/CourseFacts.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getSchoolDetails } from '../../lib/admin/school-details.js';
+import { CLOSED_FOR_YEAR_NOTICE } from '../../lib/courses/closed.js';
 import { listCourses } from '../../lib/courses/store.js';
 import { courseListJsonLd } from '../../lib/courses/structured-data.js';
 import { classPath, viewFor } from '../../lib/courses/views.js';
@@ -65,7 +67,10 @@ const jsonLd = [courseListJsonLd(courses, view.path, Astro.site ?? SITE_URL)];
         courses.map((course) => (
           <article class="coursefull" data-course={course.slug}>
             <h2 id={course.slug}>{course.title}</h2>
+            {/* #330. After the heading, so a screen reader meets the class first. */}
+            {course.closed && <ClassBadge state="closed" />}
             <p class="coursefull-lede">{course.description}</p>
+            {course.closed && <p>{CLOSED_FOR_YEAR_NOTICE}</p>}
             <CourseFacts course={course} instructor={instructorOf(directory, course)} rates={rates} />
             <a class="btn" href={classPath(course.slug)}>
               This class on its own page

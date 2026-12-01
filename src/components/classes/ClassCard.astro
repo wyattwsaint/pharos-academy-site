@@ -1,6 +1,7 @@
 ---
 import ClassBadge from './ClassBadge.astro';
 import { ageLine } from '../../lib/courses/ages.js';
+import { CLOSED_FOR_YEAR_NOTICE } from '../../lib/courses/closed.js';
 import type { Course } from '../../lib/courses/course.js';
 import { priceSummary } from '../../lib/courses/pricing.js';
 import type { RateCard } from '../../lib/money/settings.js';
@@ -72,7 +73,7 @@ const panelId = `${idPrefix}-${course.slug}`;
     <p>{course.description}</p>
     {
       course.closed && (
-        <p>We are not taking new students for this class this year. We plan to offer it again.</p>
+        <p>{CLOSED_FOR_YEAR_NOTICE}</p>
       )
     }
     <a class="classcard-more" href={classPath(course.slug)}>

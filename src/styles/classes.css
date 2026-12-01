@@ -425,6 +425,11 @@
   border: 1px dashed var(--color-ink-2);
 }
 
+/* In a timetable slot the badge sits between the title and the time. */
+.slot .classbadge {
+  margin: 4px 0 0;
+}
+
 .classcard.is-closed {
   background: #f7f3ea;
 }
