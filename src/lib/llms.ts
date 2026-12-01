@@ -47,7 +47,7 @@ const SUMMARIES: Record<string, string> = {
     'For people who might teach a class — instructors are independent contractors, and this ' +
     'carries the contract and the Pennsylvania clearances required.',
   [TUTORING_PATH]:
-    'Private Language Arts tutoring for middle and high school students — writing, speech, ' +
+    'Private Language Arts tutoring for middle- and high-school students — writing, speech, ' +
     'literature and grammar, with an experienced English teacher. Not a class; families call ' +
     'the school to arrange it.',
   /*

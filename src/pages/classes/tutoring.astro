@@ -20,7 +20,7 @@ const db = await getDb();
 const details = await getSchoolDetails(db);
 
 const description =
-  'Private Language Arts tutoring at Pharos Academy for middle and high school students: writing, speech, literature and grammar. Call the school to arrange it.';
+  'Private Language Arts tutoring at Pharos Academy for middle- and high-school students: writing, speech, literature and grammar. Call the school to arrange it.';
 ---
 
 <BaseLayout details={details} title="Language Arts Tutoring" description={description}>
@@ -29,7 +29,7 @@ const description =
       <p class="label"><a href="/classes" class="tut-back">Classes</a> · Tutoring</p>
       <h1 class="mt-4">Private Language Arts Tutoring</h1>
       <p class="sub mt-5">
-        An experienced English teacher offers private tutoring for middle and high school students,
+        An experienced English teacher offers private tutoring for middle- and high-school students,
         in any area of Language Arts.
       </p>
       <div class="mt-8">
@@ -55,7 +55,7 @@ const description =
       <h2>Call to Arrange</h2>
       <p class="mt-5">Call the school office and we will set it up with you.</p>
       <div class="mt-6">
-        <CallToArrange phone={details.phone} onDark />
+        <CallToArrange phone={details.phone} />
       </div>
     </div>
   </section>

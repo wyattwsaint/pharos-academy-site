@@ -14,10 +14,9 @@ interface Props {
   phone: string;
   /** Show the inquiry form as a second route. */
   inquiry?: boolean;
-  onDark?: boolean;
 }
 
-const { phone, inquiry = true, onDark = false } = Astro.props;
+const { phone, inquiry = true } = Astro.props;
 ---
 
 <div class="tut-call">
@@ -32,7 +31,7 @@ const { phone, inquiry = true, onDark = false } = Astro.props;
   </a>
   {
     inquiry && (
-      <p class:list={['tut-call-alt', { 'on-dark': onDark }]}>
+      <p class="tut-call-alt">
         Prefer to write? <a href={INQUIRY_HREF}>Send us a note</a> and we will call you back.
       </p>
     )
@@ -51,13 +50,13 @@ const { phone, inquiry = true, onDark = false } = Astro.props;
   .tut-call-alt {
     margin-top: 14px;
     font-size: 15px;
+  }
+  /*
+   * Kept below `.band-dark p` in specificity, so on a navy band the band's own
+   * paragraph and gold link colours apply (beacon.css).
+   */
+  :where(.tut-call-alt) {
     color: var(--color-ink-2);
-  }
-  .tut-call-alt.on-dark {
-    color: #dcd3c4;
-  }
-  .tut-call-alt.on-dark a {
-    color: inherit;
   }
   @media (max-width: 640px) {
     .tut-call-btn {

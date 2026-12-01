@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import { offeringsOf } from './application/offerings.js';
-import { CATALOGUE } from './courses/catalogue.js';
 import { CLASS_VIEWS } from './courses/views.js';
 import { renderLlmsTxt } from './llms.js';
 import { PUBLIC_ROUTES, absoluteUrl, publicPaths } from './routes.js';
@@ -84,19 +82,15 @@ describe('llms.txt', () => {
 
   /*
    * Language Arts tutoring (#331) is a page of its own, advertised like the
-   * site's other content pages, and it is not a course: no class listing and no
-   * application offering may carry it.
+   * site's other content pages. That it is no course or offering is pinned in
+   * tutoring.test.ts.
    */
-  it('lists the tutoring page, glossed, while no course or offering is tutoring', () => {
+  it('lists the tutoring page, glossed', () => {
     const body = renderLlmsTxt(SITE);
     expect(publicPaths()).toContain('/classes/tutoring');
     expect(body).toMatch(
-      /^- \[\/classes\/tutoring\]\([^)]+\): .*Language Arts tutoring.*middle and high school/m,
+      /^- \[\/classes\/tutoring\]\([^)]+\): .*Language Arts tutoring.*middle- and high-school/m,
     );
-
-    const slugs = CATALOGUE.map((course) => course.slug);
-    expect(slugs).not.toContain('tutoring');
-    expect(offeringsOf(CATALOGUE).map(({ course }) => course.slug)).not.toContain('tutoring');
   });
 
   it('still lists a route that has no summary', () => {

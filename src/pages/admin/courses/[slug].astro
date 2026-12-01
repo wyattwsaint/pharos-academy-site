@@ -12,10 +12,12 @@ import { isConfirmed } from '../../../lib/admin/confirmation.js';
 import { courseFormView } from '../../../lib/admin/course-form.js';
 import {
   courseDeletion,
+  courseSlugFor,
   CUSTOM_TIME,
   emptyFields,
   fieldsOf,
   LABELS,
+  NEW_COURSE_SLUG,
   parseCourse,
   RATE_LABELS,
   UNIT_LABELS,
@@ -49,9 +51,7 @@ import {
 } from '../../../lib/courses/store.js';
 import { getDb } from '../../../lib/db/client.js';
 import { getMoneySettings } from '../../../lib/money/store.js';
-import { slugify } from '../../../lib/people/person.js';
 import { listEveryPerson } from '../../../lib/people/store.js';
-import { TUTORING_SLUG } from '../../../lib/tutoring/tutoring.js';
 
 /**
  * One course, added or edited (#24).
@@ -104,7 +104,7 @@ import { TUTORING_SLUG } from '../../../lib/tutoring/tutoring.js';
  * rather than sitting beside them unassociated (#190).
  */
 /** The one slug that is not a course: the add form's address. */
-const NEW = 'new';
+const NEW = NEW_COURSE_SLUG;
 
 /**
  * The one refusal that actually happens here is a duplicate slug: two classes
@@ -267,7 +267,7 @@ if (Astro.request.method === 'POST') {
         try {
           course = course
             ? await saveCourse(db, course.slug, parsed.edit, actor.name)
-            : await createCourse(db, slugFor(parsed.edit.title), parsed.edit, actor.name);
+            : await createCourse(db, courseSlugFor(parsed.edit.title), parsed.edit, actor.name);
           values = fieldsOf(course);
           const result = await revalidateAll({
             origin: revalidationOrigin(Astro.url),
@@ -497,29 +497,6 @@ const FIELDS: {
     hint: 'Optional — one line under the class on the application, e.g. that the office will confirm a prorated amount. Leave it empty and nothing shows. Neither note changes a price.',
   },
 ];
-
-/**
- * The address of a course just added.
- *
- * Derived from the title rather than typed, because a slug is a URL and nobody
- * should have to think about URLs to add a class. Three titles are refused rather
- * than stored: one that slugifies to nothing, which has no page to be reached
- * at, one that slugifies to `new`, which would be permanently hidden behind
- * this screen's own address, and one that slugifies to `tutoring`, whose public
- * page the static tutoring page (#331) would hide.
- */
-function slugFor(title: string): string {
-  const slug = slugify(title);
-  if (!slug) throw new Error('that title has no letters or numbers in it.');
-  if (slug === NEW) {
-    throw new Error('“New” is the address of this form — give the class a fuller title.');
-  }
-  // The tutoring page is served at /classes/tutoring (#331) and would hide this class's page.
-  if (slug === TUTORING_SLUG) {
-    throw new Error('“Tutoring” is the address of the tutoring page — give the class a fuller title.');
-  }
-  return slug;
-}
 
 /** Which day a warning is about, said the way the timetable says it. */
 function warningLine(warning: ClashWarning): string {

@@ -10,6 +10,8 @@ import {
 import { isClockTime, minutesOfDay, type DayTrack } from '../courses/schedule.js';
 import { blockRun, runningTracks, type BlockRun } from '../courses/slots.js';
 import type { CourseEdit } from '../courses/store.js';
+import { slugify } from '../people/person.js';
+import { TUTORING_SLUG } from '../tutoring/tutoring.js';
 
 /**
  * A course, as the admin form posts it (#24).
@@ -26,6 +28,31 @@ import type { CourseEdit } from '../courses/store.js';
  * is a day the school does not meet, so a course posted onto it is refused with
  * the reason.
  */
+
+/** The one slug that is not a course: the add form's address. */
+export const NEW_COURSE_SLUG = 'new';
+
+/**
+ * The address of a course just added.
+ *
+ * Derived from the title rather than typed, because a slug is a URL and nobody
+ * should have to think about URLs to add a class. Three titles are refused rather
+ * than stored: one that slugifies to nothing, which has no page to be reached
+ * at, one that slugifies to `new`, which would be permanently hidden behind
+ * this screen's own address, and one that slugifies to `tutoring`, whose public
+ * page the static tutoring page (#331) would hide.
+ */
+export function courseSlugFor(title: string): string {
+  const slug = slugify(title);
+  if (!slug) throw new Error('that title has no letters or numbers in it.');
+  if (slug === NEW_COURSE_SLUG) {
+    throw new Error('“New” is the address of this form — give the class a fuller title.');
+  }
+  if (slug === TUTORING_SLUG) {
+    throw new Error('“Tutoring” is the address of the tutoring page — give the class a fuller title.');
+  }
+  return slug;
+}
 
 /** The one time option that is not a slot: type the two ends yourself. */
 export const CUSTOM_TIME = 'custom';

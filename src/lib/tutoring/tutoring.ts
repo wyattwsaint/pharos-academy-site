@@ -12,10 +12,10 @@
  * Astro serves ahead of `/classes/[slug]`, so a course whose title slugified to
  * `tutoring` would be hidden behind it; the course editor refuses that title.
  */
-export const TUTORING_PATH = '/classes/tutoring';
-
 /** The slug no course may take, because the tutoring page is served there. */
 export const TUTORING_SLUG = 'tutoring';
+
+export const TUTORING_PATH = `/classes/${TUTORING_SLUG}`;
 
 /** The four areas of Language Arts the tutoring covers, in the order the page lists them. */
 export const TUTORING_AREAS = ['Writing', 'Speech', 'Literature', 'Grammar'] as const;
