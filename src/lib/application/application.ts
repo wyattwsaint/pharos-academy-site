@@ -523,6 +523,11 @@ export type ApplicationCost = {
   perChild: ChildCost[];
   /** Every child's figures added up. What the family actually posts and owes. */
   total: AmountOwed;
+  /**
+   * The frozen meeting counts the offerings were priced at (#334), so a surface
+   * that itemizes a class prices it the way the total did.
+   */
+  counts: FrozenCounts;
 };
 
 /**
@@ -564,7 +569,7 @@ export function applicationCost(
     };
   });
 
-  return { perChild, total: sumOwed(perChild.map((one) => one.owed)) };
+  return { perChild, total: sumOwed(perChild.map((one) => one.owed)), counts };
 }
 
 /** One child's chosen offerings, resolved against the catalogue and in their picked order. */

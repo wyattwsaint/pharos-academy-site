@@ -225,6 +225,19 @@ describe('the school’s copy', () => {
     expect(mail.text).toContain('Envelope to expect: $865 — the whole amount.');
   });
 
+  it('itemizes a prorated class at the frozen counts it was priced at (#334)', () => {
+    const values = fields();
+    const counts = { 'algebra-1:year': { remaining: 16, total: 28 } };
+    const mail = applicationNotification(
+      submission({ cost: applicationCost(values, OFFERINGS, SEEDED_MONEY_SETTINGS, counts) }),
+      { to: 'jill@example.com', from: 'site@example.com', payLinks: NOWHERE },
+    );
+
+    // 16 of 28 meetings of the $840 year: the line and the tuition agree.
+    expect(mail.text).toContain('Algebra 1 (full year) — $480');
+    expect(mail.text).toMatch(/^ {2}Tuition {2,}\$480$/m);
+  });
+
   it('carries the Statement of Faith record, answered cells only', () => {
     const mail = applicationNotification(submission(), {
       to: 'jill@example.com',

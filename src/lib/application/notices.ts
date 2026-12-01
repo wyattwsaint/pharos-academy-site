@@ -43,7 +43,7 @@ import {
   type ApplicationFields,
   type PaymentMethod,
 } from './application.js';
-import { title as offeringTitle } from './offerings.js';
+import { offeringKey, title as offeringTitle } from './offerings.js';
 import { tallyLines, type TallyEntry } from './tally.js';
 
 /** One submission, as everything downstream of the form sees it. */
@@ -357,7 +357,9 @@ function chosen(cost: ApplicationCost, settings?: MoneySettings): string[] {
     }
 
     for (const offering of one.offerings) {
-      const price = settings ? ` — ${formatMoney(offeringPrice(offering, settings))}` : '';
+      const price = settings
+        ? ` — ${formatMoney(offeringPrice(offering, settings, cost.counts[offeringKey(offering)]))}`
+        : '';
       lines.push(`    ${offeringTitle(offering)}${price}`);
     }
   }

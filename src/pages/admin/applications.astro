@@ -153,6 +153,8 @@ const owedOn = (application: ApplicationRecord) => {
       { ...application, faith: {}, objections: '', agreements: {}, paymentMethod: '' },
       offerings,
       agreed ?? settings,
+      // The counts it was priced at, never today's calendar (#334, ADR-0026).
+      application.meetingCounts,
     ),
   };
 };
