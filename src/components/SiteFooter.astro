@@ -8,6 +8,8 @@ import { copyrightYear, telHref } from '../lib/admin/school-details.js';
 import { INQUIRY_HREF } from '../lib/home/sections.js';
 import { NON_DISCRIMINATION_NOTICE, SCHOOL_NAME } from '../lib/site.js';
 import { POLICIES_PATH } from '../lib/policies/views.js';
+import MwaForgeWordmark from './MwaForgeWordmark.astro';
+import { MWA_FORGE_URL, protoVariant } from '../lib/prototype-credit.js';
 
 /**
  * The public footer: the school's own details, straight out of the one row
@@ -41,6 +43,9 @@ const { details } = Astro.props;
 // Computed at render, never stored (#18 §10) — a stored year is the only way a
 // site ends up reading "© 2025" in August 2026, which this one does today.
 const year = copyrightYear();
+
+// PROTOTYPE (#332): where the MWA Forge credit sits. null = today's footer.
+const credit = protoVariant(Astro.url);
 
 const addressLines = details.address.split('\n').filter(Boolean);
 ---
@@ -105,6 +110,128 @@ const addressLines = details.address.split('\n').filter(Boolean);
       <p>{NON_DISCRIMINATION_NOTICE.body}</p>
     </section>
 
-    <p class="site-footer-copyright mt-9 text-sm">© {year} {SCHOOL_NAME}</p>
+    {credit === null && <p class="site-footer-copyright mt-9 text-sm">© {year} {SCHOOL_NAME}</p>}
+
+    {/* PROTOTYPE (#332) A: one bottom row, copyright left, credit right. */}
+    {
+      credit === 'a' && (
+        <div class="proto-credit-bar mt-9 text-sm">
+          <p class="site-footer-copyright">© {year} {SCHOOL_NAME}</p>
+          <a class="proto-credit" href={MWA_FORGE_URL} rel="external">
+            <span>Website by</span>
+            <span class="sr-only">MWA Forge</span>
+            <MwaForgeWordmark class="proto-credit-mark-a" />
+          </a>
+        </div>
+      )
+    }
+
+    {/* PROTOTYPE (#332) B: the credit continues the copyright sentence. */}
+    {
+      credit === 'b' && (
+        <p class="site-footer-copyright proto-credit-line mt-9 text-sm">
+          © {year} {SCHOOL_NAME}
+          <span aria-hidden="true" class="proto-credit-dot">·</span>
+          <a class="proto-credit" href={MWA_FORGE_URL} rel="external">
+            Website by<span class="sr-only"> MWA Forge</span>
+            <MwaForgeWordmark class="proto-credit-mark-b" />
+          </a>
+        </p>
+      )
+    }
+
+    {/* PROTOTYPE (#332) C: copyright, then a centred sign-off block. */}
+    {
+      credit === 'c' && (
+        <>
+          <p class="site-footer-copyright mt-9 text-sm">© {year} {SCHOOL_NAME}</p>
+          <div class="proto-credit-signoff">
+            <a class="proto-credit proto-credit-stack" href={MWA_FORGE_URL} rel="external">
+              <span class="proto-credit-caption">Website by</span>
+              <span class="sr-only">MWA Forge</span>
+              <MwaForgeWordmark class="proto-credit-mark-c" />
+            </a>
+          </div>
+        </>
+      )
+    }
   </div>
 </footer>
+
+<style is:global>
+  /* PROTOTYPE (#332) — throwaway. The credit takes the footer's body colour,
+     not the gold link colour, so it reads as a quiet sign-off. */
+  .site-footer a.proto-credit {
+    color: #c9d3e1;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6em;
+  }
+  .site-footer a.proto-credit:hover,
+  .site-footer a.proto-credit:focus-visible {
+    color: #fff;
+  }
+  .proto-credit svg {
+    display: block;
+    width: auto;
+    flex: none;
+  }
+
+  .proto-credit-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px 32px;
+  }
+  .proto-credit-bar p {
+    margin: 0;
+  }
+  .proto-credit-mark-a {
+    height: 12px;
+  }
+
+  .proto-credit-dot {
+    margin: 0 0.5em;
+  }
+  .site-footer a.proto-credit-line,
+  .proto-credit-line a.proto-credit {
+    display: inline-flex;
+    gap: 0.45em;
+    vertical-align: baseline;
+    align-items: baseline;
+  }
+  .proto-credit-mark-b {
+    height: 0.72em;
+  }
+  /* On a phone the sentence breaks before the credit; a trailing dot would dangle. */
+  @media (max-width: 479px) {
+    .proto-credit-dot {
+      display: none;
+    }
+    .proto-credit-line a.proto-credit {
+      display: flex;
+      margin-top: 4px;
+    }
+  }
+
+  .proto-credit-signoff {
+    margin-top: 32px;
+    padding-top: 28px;
+    border-top: 1px solid rgb(224 172 78 / 0.28);
+    text-align: center;
+  }
+  .site-footer a.proto-credit-stack {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .proto-credit-caption {
+    font-size: 12px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+  .proto-credit-mark-c {
+    height: 20px;
+  }
+</style>

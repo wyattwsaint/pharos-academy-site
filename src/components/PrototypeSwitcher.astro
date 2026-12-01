@@ -1,0 +1,72 @@
+---
+/**
+ * PROTOTYPE (#332) — the floating variant switcher. Dev server only.
+ */
+import { PROTO_VARIANTS, protoVariant } from '../lib/prototype-credit.js';
+
+const current = protoVariant(Astro.url);
+const show = import.meta.env.DEV && current !== null;
+const name = PROTO_VARIANTS.find((variant) => variant.key === current)?.name ?? '';
+---
+
+{
+  show && (
+    <div class="proto-switch" data-proto-switch data-keys={PROTO_VARIANTS.map((v) => v.key).join(',')}>
+      <button type="button" data-step="-1" aria-label="Previous variant">←</button>
+      <span>
+        {current?.toUpperCase()} ({name})
+      </span>
+      <button type="button" data-step="1" aria-label="Next variant">→</button>
+    </div>
+  )
+}
+
+<script>
+  const bar = document.querySelector<HTMLElement>('[data-proto-switch]');
+  if (bar) {
+    const keys = (bar.dataset.keys ?? '').split(',');
+    const go = (step: number): void => {
+      const url = new URL(location.href);
+      const at = keys.indexOf(url.searchParams.get('variant') ?? keys[0]!);
+      url.searchParams.set('variant', keys[(at + step + keys.length) % keys.length]!);
+      location.replace(url);
+    };
+    bar.querySelectorAll<HTMLButtonElement>('button').forEach((button) => {
+      button.addEventListener('click', () => go(Number(button.dataset.step)));
+    });
+    document.addEventListener('keydown', (event) => {
+      const target = event.target as HTMLElement;
+      if (target.closest('input, textarea, select, [contenteditable]')) return;
+      if (event.key === 'ArrowLeft') go(-1);
+      if (event.key === 'ArrowRight') go(1);
+    });
+  }
+</script>
+
+<style>
+  .proto-switch {
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: #111;
+    color: #fff;
+    font: 600 13px/1 system-ui, sans-serif;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.3);
+  }
+  .proto-switch button {
+    background: #333;
+    color: #fff;
+    border: 0;
+    border-radius: 999px;
+    width: 28px;
+    height: 28px;
+    cursor: pointer;
+  }
+</style>
