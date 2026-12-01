@@ -562,6 +562,29 @@ anywhere else.
 
 Not: "the family's price", "quote", "invoice" — nothing here is billed from.
 
+### proration
+
+What a family joining a class mid-year pays: the class's tuition scaled by the
+share of its **meetings** still to come, counted from the day the family
+applied. A meeting on that day counts as still to come, and a **closure** is
+not a meeting, so it is never paid for. Rounded to the whole dollar.
+
+Only the **tuition** is prorated. The registration fee and the per-class
+deposit stay whole: one is per student per year, and the other holds a seat.
+
+**A course prorates only if the office says it does.** Proration is a setting
+on the course, not something every course does. A course that does not prorate
+costs the same in May as in September.
+
+**Counted once, at application, and never again.** The application keeps how
+many meetings remained and how many there were in all. Adding a closure
+afterwards, or switching the setting off, does not change what an
+already-applied family owes. It is the same promise as the **agreed terms**,
+and the same reason (ADR-0026).
+
+Not: "discount", "pro rata refund" (a refund on withdrawal is a different rule,
+in the handbook), "late fee".
+
 ### editable set
 
 The complete, closed list of things Jill and George can change from the admin,
