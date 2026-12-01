@@ -10,6 +10,7 @@ import { INQUIRY_PATH } from '../src/lib/inquiry/inquiry.js';
 import { STAFF_PATH } from '../src/lib/people/views.js';
 import { POLICIES_PATH } from '../src/lib/policies/views.js';
 import { TEACH_PATH } from '../src/lib/teach/teach.js';
+import { TUTORING_PATH } from '../src/lib/tutoring/tutoring.js';
 import { AXE_TAGS, describeViolation } from './axe.js';
 import { previewTotals } from './preview.js';
 import { SUITE_RETIRED_COURSE } from './suite-admin.js';
@@ -245,6 +246,8 @@ const SURFACES: Surface[] = [
   // #30 AC 8. Short, and off the parent path — but a nav-less page is exactly
   // the one that stops being measured.
   { name: 'the teach page', path: TEACH_PATH, state: 'closed', open: noop },
+  // #331. A gold call button on cream and again on navy, full width on a phone.
+  { name: 'the tutoring page', path: TUTORING_PATH, state: 'closed', open: noop },
   /*
    * #25 AC 8. The primary call to action on the whole site, and the one page
    * that renders on request. Measured twice: as it is reached, and with every
