@@ -33,12 +33,35 @@ const migrationsTable = pgTable('_migrations', {
  */
 export type Db = NeonHttpDatabase<typeof schema>;
 
-let handle: Promise<Db> | undefined;
+/**
+ * The database handle, opened once per process — and, on Neon, migrated first
+ * (#47). A failure rejects, so the request that needed the store fails loudly
+ * instead of rendering a page against a half-built schema.
+ */
+export const getDb: () => Promise<Db> = once(open);
 
-/** The database handle, opened once per process. */
-export function getDb(): Promise<Db> {
-  handle ??= open();
-  return handle;
+/**
+ * One shared run of `start`, however many callers arrive before it settles.
+ *
+ * The promise is module state in the caller (`getDb` below), so it is once per
+ * process: N cold requests await one bootstrap rather than starting N. A
+ * rejection is not cached — the request that saw it fails, and the next one
+ * tries again rather than the lambda serving errors until it is recycled.
+ */
+export function once<T>(start: () => Promise<T>): () => Promise<T> {
+  let pending: Promise<T> | undefined;
+  return () => {
+    pending ??= start().catch((error: unknown) => {
+      pending = undefined;
+      throw error;
+    });
+    return pending;
+  };
+}
+
+export async function bootstrap(db: Db, _env: Record<string, string | undefined> = process.env): Promise<Db> {
+  await runMigrations(db);
+  return db;
 }
 
 async function open(): Promise<Db> {
@@ -68,7 +91,9 @@ async function open(): Promise<Db> {
 
   const url = connectionString();
   if (url) {
-    return drizzleNeon(url, { schema });
+    // Only Neon is bootstrapped: the ephemeral paths above and below migrate
+    // on creation, and must not migrate twice.
+    return bootstrap(drizzleNeon(url, { schema }));
   }
 
   if (isProduction()) {
