@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { SEEDED_SCHOOL_YEAR, type SchoolYear } from '../calendar/year.js';
+import { CATALOGUE } from '../courses/catalogue.js';
 import { ENROLMENT_UNITS, RATE_TIERS } from '../courses/course.js';
 import {
   courseDeletion,
+  emptyFields,
+  fieldsOf,
   parseCourse,
   RATE_LABELS,
   UNIT_LABELS,
@@ -85,7 +88,20 @@ describe('the course form', () => {
       assessmentFeeNote: null,
       prerequisites: 'None (just a curious mind)',
       instructorSlug: 'angela-fecteau',
+      highlighted: false,
     });
+  });
+
+  it('highlights a class only when the box is ticked (#328)', () => {
+    expect(parseCourse(postedCourse({ highlighted: 'on' }), CONTEXT).edit.highlighted).toBe(true);
+    expect(parseCourse(postedCourse(), CONTEXT).edit.highlighted).toBe(false);
+  });
+
+  it('shows a highlighted class with its box ticked, and a new one unticked (#328)', () => {
+    const course = { ...CATALOGUE[0]!, highlighted: true };
+    expect(fieldsOf(course).highlighted).toBe(true);
+    expect(fieldsOf({ ...course, highlighted: false }).highlighted).toBe(false);
+    expect(emptyFields().highlighted).toBe(false);
   });
 
   it('collects every complaint of an empty form at once', () => {

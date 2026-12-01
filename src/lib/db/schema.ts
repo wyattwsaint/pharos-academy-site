@@ -271,6 +271,12 @@ export const courses = pgTable('courses', {
    * the Apply page's offerings (`listCourses`).
    */
   retiredAt: timestamp('retired_at', { withTimezone: true }),
+  /**
+   * Whether the site draws attention to this class (#328): a "New this spring"
+   * badge on its card and a place in the Classes page's box and the home page's
+   * section. Set by the office in the admin; false for everything else.
+   */
+  highlighted: boolean('highlighted').notNull().default(false),
   /** The stamp: who saved this course last, and when. Overwritten, never appended. */
   lastEditedBy: text('last_edited_by'),
   lastEditedAt: timestamp('last_edited_at', { withTimezone: true }),

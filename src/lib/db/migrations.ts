@@ -1201,6 +1201,17 @@ export const MIGRATIONS: readonly Migration[] = [
       `alter table applications add column if not exists inquiry_id uuid references inquiries (id)`,
     ],
   },
+  {
+    /**
+     * #328: the office can mark a class as one the site highlights — a "New
+     * this spring" badge, the Classes page's box and the home page's section.
+     * A boolean, default false, so every existing row is unmarked until ticked.
+     */
+    id: '0034-a-course-can-be-highlighted',
+    statements: [
+      `alter table courses add column if not exists highlighted boolean not null default false`,
+    ],
+  },
 ];
 
 /**

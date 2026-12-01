@@ -59,6 +59,8 @@ export type CourseFields = {
   assessmentFeeNote: string;
   prerequisites: string;
   instructorSlug: string;
+  /** The "New this spring" box (#328): ticked or not, never typed. */
+  highlighted: boolean;
 };
 
 export type CourseErrors = Partial<Record<keyof CourseFields, string>>;
@@ -162,6 +164,7 @@ export const LABELS: Record<keyof CourseFields, string> = {
   assessmentFeeNote: 'Assessment fee note',
   prerequisites: 'Prerequisites',
   instructorSlug: 'Instructor',
+  highlighted: 'New this spring',
 };
 
 /**
@@ -285,6 +288,7 @@ export function emptyFields(): CourseFields {
     assessmentFeeNote: '',
     prerequisites: '',
     instructorSlug: '',
+    highlighted: false,
   };
 }
 
@@ -316,6 +320,7 @@ export function fieldsOf(course: Course): CourseFields {
     assessmentFeeNote: course.assessmentFeeNote ?? '',
     prerequisites: course.prerequisites,
     instructorSlug: course.instructorSlug ?? '',
+    highlighted: course.highlighted,
   };
 }
 
@@ -346,6 +351,7 @@ export function parseCourse(form: FormData, context: CourseContext): ParsedCours
     assessmentFeeNote: text(form, 'assessmentFeeNote'),
     prerequisites: text(form, 'prerequisites'),
     instructorSlug: text(form, 'instructorSlug'),
+    highlighted: form.has('highlighted'),
   };
 
   const errors: CourseErrors = {};
@@ -482,6 +488,7 @@ export function parseCourse(form: FormData, context: CourseContext): ParsedCours
     assessmentFeeNote: optional(values.assessmentFeeNote),
     prerequisites: values.prerequisites,
     instructorSlug: optional(values.instructorSlug),
+    highlighted: values.highlighted,
   };
 
   return { values, fields, edit, errors };

@@ -165,6 +165,34 @@ describe('editing a course', () => {
     expect(staffed.instructorSlug).toBe('mandy-saint');
   });
 
+  it('keeps the highlight the office sets, and no course starts highlighted (#328)', async () => {
+    const before = (await getCourse(db, 'backyard-botany'))!;
+    expect(before.highlighted).toBe(false);
+
+    await saveCourse(db, 'backyard-botany', { ...editOf(before), highlighted: true }, 'Jill Kilker');
+    const listed = (await listCourses(db)).find((course) => course.slug === 'backyard-botany');
+    expect(listed?.highlighted).toBe(true);
+
+    // A row written without the flag at all — the column's own default.
+    await db.insert(coursesTable).values({
+      slug: 'winter-birds',
+      title: 'Winter Birds',
+      description: before.description,
+      stages: [...before.stages],
+      days: [...before.days],
+      startTime: before.start,
+      endTime: before.end,
+      enrolment: before.enrolment,
+      enrolmentUnits: [...before.enrolmentUnits],
+      weeks: before.weeks,
+      dates: [...before.dates],
+      ageLabel: before.ageLabel,
+      rateTier: before.rateTier,
+      prerequisites: before.prerequisites,
+    });
+    expect((await getCourse(db, 'winter-birds'))?.highlighted).toBe(false);
+  });
+
   it('refuses a course purchasable as nothing at all', async () => {
     // The check constraint, proved from the store side: an empty tick list is
     // a class nobody could ever apply for, and the row will not hold one.

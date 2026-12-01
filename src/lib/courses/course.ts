@@ -155,6 +155,13 @@ export type Course = {
    * this?" is a question the office asks of its own list.
    */
   retiredAt: Date | null;
+  /**
+   * Whether the site highlights this class as new this term (#328) — a badge on
+   * its card, the Classes page's "New this spring" box and the home page's
+   * section. Ticked by the office in the admin, never inferred from `enrolment`
+   * (the billing unit, not a promotion). With none ticked, none of those render.
+   */
+  highlighted: boolean;
   /** The stamp: who saved this course last, and when. Null for the seeded rows. */
   lastEditedBy: string | null;
   lastEditedAt: Date | null;
