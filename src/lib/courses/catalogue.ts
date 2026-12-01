@@ -71,6 +71,7 @@ type SeedCourse = Omit<
   | 'enrolmentNote'
   | 'applicationNote'
   | 'closed'
+  | 'prorate'
   | 'lastEditedBy'
   | 'lastEditedAt'
 >;
@@ -708,6 +709,8 @@ export const CATALOGUE: readonly Course[] = SEEDS.map((seed) => ({
   applicationNote: null,
   // Every seeded class is open; the office closes classes in the admin (#330).
   closed: false,
+  // The seed prorates nothing; Letter of the Week is switched on by migration 0037.
+  prorate: false,
   lastEditedBy: null,
   lastEditedAt: null,
 }));

@@ -254,6 +254,7 @@ function toRow(edit: CourseEdit): Omit<typeof coursesTable.$inferInsert, 'slug'>
     enrolmentNote: edit.enrolmentNote,
     applicationNote: edit.applicationNote,
     closed: edit.closed,
+    prorate: edit.prorate,
   };
 }
 
@@ -289,6 +290,7 @@ function toCourse(row: CourseRow): Course {
     enrolmentNote: row.enrolmentNote,
     applicationNote: row.applicationNote,
     closed: row.closed,
+    prorate: row.prorate,
     lastEditedBy: row.lastEditedBy,
     lastEditedAt: row.lastEditedAt,
   };

@@ -93,6 +93,8 @@ export type CourseFields = {
   applicationNote: string;
   /** The "Closed for this year" box (#330): ticked or not, never typed. */
   closed: boolean;
+  /** The "Prorate for late joiners" box (#334): ticked or not, never typed. */
+  prorate: boolean;
 };
 
 export type CourseErrors = Partial<Record<keyof CourseFields, string>>;
@@ -200,6 +202,7 @@ export const LABELS: Record<keyof CourseFields, string> = {
   enrolmentNote: 'Enrollment note',
   applicationNote: 'Application note',
   closed: 'Closed for this year',
+  prorate: 'Prorate for late joiners',
 };
 
 /**
@@ -327,6 +330,7 @@ export function emptyFields(): CourseFields {
     enrolmentNote: '',
     applicationNote: '',
     closed: false,
+    prorate: false,
   };
 }
 
@@ -362,6 +366,7 @@ export function fieldsOf(course: Course): CourseFields {
     enrolmentNote: course.enrolmentNote ?? '',
     applicationNote: course.applicationNote ?? '',
     closed: course.closed,
+    prorate: course.prorate,
   };
 }
 
@@ -396,6 +401,7 @@ export function parseCourse(form: FormData, context: CourseContext): ParsedCours
     enrolmentNote: text(form, 'enrolmentNote'),
     applicationNote: text(form, 'applicationNote'),
     closed: form.has('closed'),
+    prorate: form.has('prorate'),
   };
 
   const errors: CourseErrors = {};
@@ -536,6 +542,7 @@ export function parseCourse(form: FormData, context: CourseContext): ParsedCours
     enrolmentNote: optional(values.enrolmentNote),
     applicationNote: optional(values.applicationNote),
     closed: values.closed,
+    prorate: values.prorate,
   };
 
   return { values, fields, edit, errors };

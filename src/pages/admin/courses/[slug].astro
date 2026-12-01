@@ -793,6 +793,20 @@ function warningLine(warning: ClashWarning): string {
 
     {
       /*
+        #334. Ticked, a family applying partway through the year is charged
+        only for the meetings still to come. Applications already sent keep
+        what they were charged whichever way this is set later.
+      */
+    }
+    <AdminField name="prorate" type="checkbox" label={LABELS.prorate} checked={values.prorate}>
+      <Fragment slot="hint">
+        A family applying after the class has started pays only for the meetings left in the year.
+        Applications already sent keep the amount they were given.
+      </Fragment>
+    </AdminField>
+
+    {
+      /*
         The price, and no way to type it. Contact hours × the rate from the
         Money screen, worked out on every save — which is why this is a
         paragraph and not an input.

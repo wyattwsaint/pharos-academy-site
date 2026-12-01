@@ -66,6 +66,8 @@ describe('the seeded catalogue', () => {
         ...(course.slug === LETTER_OF_THE_WEEK_NOTES.slug && {
           enrolmentNote: LETTER_OF_THE_WEEK_NOTES.enrolmentNote,
           applicationNote: LETTER_OF_THE_WEEK_NOTES.applicationNote,
+          // Migration 0037 switches proration on for Letter of the Week (#334).
+          prorate: true,
         }),
       })),
     );
@@ -243,6 +245,15 @@ describe('editing a course', () => {
 
     await saveCourse(db, 'backyard-botany', { ...editOf(closed!), closed: false }, 'Jill Kilker');
     expect((await getCourse(db, 'backyard-botany'))?.closed).toBe(false);
+  });
+
+  it('prorates Letter of the Week alone after migrating, and keeps the box the office ticks (#334)', async () => {
+    const prorating = (await listCourses(db)).filter((course) => course.prorate);
+    expect(prorating.map((course) => course.slug)).toEqual(['letter-of-the-week']);
+
+    const before = (await getCourse(db, 'backyard-botany'))!;
+    await saveCourse(db, 'backyard-botany', { ...editOf(before), prorate: true }, 'Jill Kilker');
+    expect((await getCourse(db, 'backyard-botany'))?.prorate).toBe(true);
   });
 
   it('keeps the enrolment notes the office writes, and reads none back as null (#329)', async () => {

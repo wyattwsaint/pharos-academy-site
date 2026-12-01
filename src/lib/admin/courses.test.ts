@@ -92,6 +92,7 @@ describe('the course form', () => {
       enrolmentNote: null,
       applicationNote: null,
       closed: false,
+      prorate: false,
     });
   });
 
@@ -137,6 +138,14 @@ describe('the course form', () => {
     expect(fieldsOf({ ...CATALOGUE[0]!, closed: true }).closed).toBe(true);
     expect(fieldsOf(CATALOGUE[0]!).closed).toBe(false);
     expect(emptyFields().closed).toBe(false);
+  });
+
+  it('prorates a class only when the box is ticked, and shows it ticked (#334)', () => {
+    expect(parseCourse(postedCourse({ prorate: 'on' }), CONTEXT).edit.prorate).toBe(true);
+    expect(parseCourse(postedCourse(), CONTEXT).edit.prorate).toBe(false);
+    expect(fieldsOf({ ...CATALOGUE[0]!, prorate: true }).prorate).toBe(true);
+    expect(fieldsOf(CATALOGUE[0]!).prorate).toBe(false);
+    expect(emptyFields().prorate).toBe(false);
   });
 
   it('collects every complaint of an empty form at once', () => {

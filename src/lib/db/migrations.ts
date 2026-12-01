@@ -1246,6 +1246,26 @@ export const MIGRATIONS: readonly Migration[] = [
       `alter table courses add column if not exists closed boolean not null default false`,
     ],
   },
+  {
+    /**
+     * #334, ADR-0026: a course can prorate for late joiners, and an
+     * application freezes the meeting counts it was priced at.
+     *
+     * The course flag is a boolean, default false; Letter of the Week is
+     * switched on once here, and from then on it is the office's box.
+     *
+     * The counts are one jsonb object per application, `<slug>:<unit>` to
+     * `{ remaining, total }`, for the prorated offerings only. Default empty,
+     * no backfill: every application sent before this owes full price, which is
+     * what an empty object prices to.
+     */
+    id: '0037-a-course-can-prorate-for-late-joiners',
+    statements: [
+      `alter table courses add column if not exists prorate boolean not null default false`,
+      `update courses set prorate = true where slug = ${literal(LETTER_OF_THE_WEEK_NOTES.slug)}`,
+      `alter table applications add column if not exists meeting_counts jsonb not null default '{}'::jsonb`,
+    ],
+  },
 ];
 
 /**

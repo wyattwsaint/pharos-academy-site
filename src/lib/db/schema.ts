@@ -3,12 +3,14 @@ import {
   customType,
   date,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   text,
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
+import type { FrozenCounts } from '../courses/proration.js';
 
 /**
  * The store, as Drizzle sees it (spec #18 §2).
@@ -288,6 +290,12 @@ export const courses = pgTable('courses', {
    * offered on the application. Set and cleared by the office; false otherwise.
    */
   closed: boolean('closed').notNull().default(false),
+  /**
+   * Prorate for late joiners (#334): the application prices this class at the
+   * share of its meetings still to come. Read at submission only; the counts
+   * frozen onto the application decide what it owes from then on.
+   */
+  prorate: boolean('prorate').notNull().default(false),
   /** The stamp: who saved this course last, and when. Overwritten, never appended. */
   lastEditedBy: text('last_edited_by'),
   lastEditedAt: timestamp('last_edited_at', { withTimezone: true }),
@@ -836,6 +844,13 @@ export const applications = pgTable('applications', {
   agreements: text('agreements').array().notNull().default([]),
   /** The money terms frozen for this family, when they were recorded. */
   agreedTermsId: uuid('agreed_terms_id').references(() => agreedTerms.id),
+  /**
+   * The meeting counts each prorated offering was priced at (#334, ADR-0026),
+   * `<slug>:<unit>` to `{ remaining, total }`, frozen at submission. Counts,
+   * never a price: the price is these against the frozen agreed terms. An
+   * offering absent here is full price, so every row from before is empty.
+   */
+  meetingCounts: jsonb('meeting_counts').$type<FrozenCounts>().notNull().default({}),
   /**
    * Where the application itself is — `application/lifecycle.ts` (#32).
    *

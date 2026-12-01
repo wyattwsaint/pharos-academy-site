@@ -184,6 +184,13 @@ export type Course = {
    * and not `retiredAt` (a retired class leaves the public pages entirely).
    */
   closed: boolean;
+  /**
+   * Whether a family joining partway through the year pays only for the
+   * meetings still to come (#334). Ticked by the office; off by default. Read
+   * at submission only: what an application owes rests on the meeting counts
+   * frozen onto it (`proration.ts`), never on this flag afterwards.
+   */
+  prorate: boolean;
   /** The stamp: who saved this course last, and when. Null for the seeded rows. */
   lastEditedBy: string | null;
   lastEditedAt: Date | null;

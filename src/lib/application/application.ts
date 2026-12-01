@@ -71,6 +71,7 @@ import {
 } from "../money/owed.js";
 import type { MoneySettings } from "../money/settings.js";
 import type { SchoolYear } from "../calendar/year.js";
+import { proratedPrice, type MeetingCounts } from "../courses/proration.js";
 import {
   clashesAmong,
   findOffering,
@@ -451,10 +452,17 @@ export function selectionsOf(offerings: readonly Offering[]): Selection[] {
 export function offeringPrice(
   offering: Offering,
   settings: MoneySettings,
+  counts?: MeetingCounts | null,
 ): number {
-  return unitPrice(
-    { course: offering.course, unit: priceUnit(offering.unit) },
-    settings,
+  // The full price, then the share of it the meetings remaining cover (#334).
+  // No counts is full price: a course that does not prorate, or an application
+  // frozen before proration existed.
+  return proratedPrice(
+    unitPrice(
+      { course: offering.course, unit: priceUnit(offering.unit) },
+      settings,
+    ),
+    counts,
   );
 }
 
