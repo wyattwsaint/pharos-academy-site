@@ -185,6 +185,42 @@ describe("reading a submitted application", () => {
     expect(values.children[0]!.offeringKeys).toEqual(["algebra-1:year"]);
   });
 
+  it("drops a class closed for this year, and tells the family why (#330)", () => {
+    // Every published offering goes in, closed or not, so the parser can
+    // tell a closed class from a key it has never heard of.
+    const withBotanyClosed = offeringsOf(
+      CATALOGUE.map((course) =>
+        course.slug === "backyard-botany" ? { ...course, closed: true } : course,
+      ),
+    );
+    const botany = withBotanyClosed.find(
+      (offering) => offering.course.slug === "backyard-botany",
+    )!;
+    const botanyKey = `${botany.course.slug}:${botany.unit}`;
+
+    const { values, errors, closed } = parseApplication(
+      goodForm({
+        "child-0-classes": ["algebra-1:year", botanyKey, "no-such-class:year"],
+      }),
+      withBotanyClosed,
+    );
+
+    expect(values.children[0]!.offeringKeys).toEqual(["algebra-1:year"]);
+    expect(closed).toEqual(["Backyard Botany"]);
+    expect(errors.classes).toBe(
+      "Backyard Botany is not open this year, so we took it off your list. We plan to offer it again.",
+    );
+  });
+
+  it("drops an unknown class silently, with nothing closed to report", () => {
+    const { errors, closed } = parseApplication(
+      goodForm({ "child-0-classes": ["algebra-1:year", "no-such-class:year"] }),
+      OFFERINGS,
+    );
+    expect(closed).toEqual([]);
+    expect(errors.classes).toBeUndefined();
+  });
+
   it("names who is applying, how to reach them, and asks for a class", () => {
     const { errors } = parseApplication(
       form({ "child-0-name": "Ada", "child-0-age": "13" }),

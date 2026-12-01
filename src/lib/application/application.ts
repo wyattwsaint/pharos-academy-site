@@ -157,6 +157,14 @@ export type ParsedApplication = {
    * failure that stops the form.
    */
   flagged: boolean;
+  /**
+   * The titles of classes the form named that the office has closed for this
+   * year (#330), each once. They are dropped from the selection rather than
+   * kept, and `errors.classes` says so in words a family can read. A key the
+   * catalogue has never heard of is still dropped silently: that is a stale
+   * form, not news.
+   */
+  closed: string[];
 };
 
 /** How many children one form offers rows for. More than any family the school has. */
@@ -165,9 +173,11 @@ export const MAX_CHILDREN = 8;
 /**
  * Read a submitted form.
  *
- * `offerings` is what is on sale right now, so a key posted from a form that a
- * republish has since staled is dropped rather than thrown on — the same rule
- * `selectedOfferings` applies, for the same reason.
+ * `offerings` is every published offering, closed or not, so a key posted from
+ * a form that a republish has since staled is dropped rather than thrown on —
+ * the same rule `selectedOfferings` applies, for the same reason. A key of a
+ * class closed for this year (#330) is dropped too, but named in `closed` and
+ * `errors.classes`, because that one the family deserves to hear about.
  *
  * `askable` is the same rule for the two agreements (#71): the documents the
  * page could actually ask about, so an answer to an unpublished Handbook is
@@ -180,13 +190,21 @@ export function parseApplication(
   askable: readonly AskableAgreement[] = [],
 ): ParsedApplication {
   const children: ApplicationChild[] = [];
+  const closed: string[] = [];
   for (let index = 0; index < MAX_CHILDREN; index += 1) {
     const name = text(form, `child-${index}-name`);
     const age = text(form, `child-${index}-age`);
     const offeringKeys = form
       .getAll(`child-${index}-classes`)
       .map(String)
-      .filter((key) => findOffering(offerings, key) !== null);
+      .filter((key) => {
+        const offering = findOffering(offerings, key);
+        if (offering === null) return false;
+        if (!offering.course.closed) return true;
+        if (!closed.includes(offering.course.title))
+          closed.push(offering.course.title);
+        return false;
+      });
 
     // A row nobody touched is not a child. Three blank rows on a two-child
     // application are the normal case, not an error to report.
@@ -233,11 +251,19 @@ export function parseApplication(
 
   // The same `askable` the questions were rendered from, so the gate can only
   // ever require an answer to a question the family was actually shown.
-  return {
-    values,
-    errors: validateApplication(values, askable),
-    flagged: isFlagged(values),
-  };
+  const errors = validateApplication(values, askable);
+  // The closed notice beats "choose at least one class": it is the reason the
+  // list is shorter than the family left it.
+  if (closed.length > 0) errors.classes = closedNotice(closed);
+  return { values, errors, flagged: isFlagged(values), closed };
+}
+
+/** "Backyard Botany is not open this year, so we took it off your list. …" (#330) */
+function closedNotice(titles: readonly string[]): string {
+  if (titles.length === 1)
+    return `${titles[0]} is not open this year, so we took it off your list. We plan to offer it again.`;
+  const names = `${titles.slice(0, -1).join(", ")} and ${titles[titles.length - 1]}`;
+  return `${names} are not open this year, so we took them off your list. We plan to offer them again.`;
 }
 
 /**

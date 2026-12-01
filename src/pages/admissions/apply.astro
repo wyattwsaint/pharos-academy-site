@@ -37,6 +37,7 @@ import {
   clashSentence,
   offeringKey,
   offeringsOf,
+  openOfferingsOf,
   title as offeringTitle,
 } from '../../lib/application/offerings.js';
 import { paymentModeOf } from '../../lib/application/lifecycle.js';
@@ -172,7 +173,11 @@ const payLinks = {
 };
 const settings = await getMoneySettings(db);
 const courses = await listCourses(db);
-const offerings = offeringsOf(courses);
+// What the picker offers: every class but one closed for this year (#330).
+const offerings = openOfferingsOf(courses);
+// Every published offering, closed ones too, so the parser can tell a class
+// the family should hear is closed from a key nobody has heard of.
+const published = offeringsOf(courses);
 
 /*
  * The year the clash rule measures against.
@@ -286,7 +291,7 @@ const openedInquiry = askedFrom ? await getInquiry(db, askedFrom) : undefined;
 
 if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
-  const parsed = parseApplication(form, offerings, askable);
+  const parsed = parseApplication(form, published, askable);
   const sending = form.get('intent') === 'send';
 
   values = parsed.values;
@@ -296,6 +301,9 @@ if (Astro.request.method === 'POST') {
   // name". Reporting missing fields against a button that submits nothing is
   // an error message about a form the family is still filling in.
   errors = sending ? parsed.errors : {};
+  // Except that a class closed for this year (#330) was just taken off the
+  // family's list, and they hear why on a check as much as on a send.
+  if (!sending && parsed.closed.length > 0) errors = { classes: parsed.errors.classes };
 
   if (sending && Object.keys(errors).length === 0) {
     /*
