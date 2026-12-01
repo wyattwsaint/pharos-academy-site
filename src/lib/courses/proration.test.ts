@@ -6,7 +6,15 @@ import type { SchoolYear } from '../calendar/year.js';
 import { SEEDED_MONEY_SETTINGS } from '../money/settings.js';
 import { CATALOGUE } from './catalogue.js';
 import type { Course } from './course.js';
-import { countsFor, meetingCounts, proratedPrice, stillOffered } from './proration.js';
+import {
+  chargedForRemaining,
+  countsFor,
+  joinsPartway,
+  meetingCounts,
+  proratedLine,
+  proratedPrice,
+  stillOffered,
+} from './proration.js';
 
 /**
  * #334 — a prorating course is priced on the application at the share of its
@@ -76,5 +84,27 @@ describe('the prorated price (#334)', () => {
     expect(proratedPrice(100, { remaining: 1, total: 3 })).toBe(33);
     expect(proratedPrice(100, { remaining: 2, total: 3 })).toBe(67);
     expect(proratedPrice(420, { remaining: 3, total: 7 })).toBe(180);
+  });
+});
+
+describe('what the application says about a prorated class (#334, pick A)', () => {
+  const course = CATALOGUE.find((one) => one.slug === 'algebra-1')!;
+
+  it('names the share, the meetings remaining and the full price on one line', () => {
+    expect(proratedLine({ course, unit: 'year' }, 420, { remaining: 16, total: 28 })).toBe(
+      '$240 for the 16 of 28 meetings remaining (full year $420)',
+    );
+  });
+
+  it('says so beside the tuition, by the course’s name', () => {
+    expect(chargedForRemaining('Letter of the Week')).toBe(
+      'Letter of the Week is charged only for the meetings remaining.',
+    );
+  });
+
+  it('says nothing before the first meeting, when the price is the full one', () => {
+    expect(joinsPartway({ remaining: 28, total: 28 })).toBe(false);
+    expect(joinsPartway({ remaining: 16, total: 28 })).toBe(true);
+    expect(joinsPartway(undefined)).toBe(false);
   });
 });

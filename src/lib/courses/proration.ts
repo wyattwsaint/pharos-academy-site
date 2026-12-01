@@ -25,8 +25,9 @@
  * no counts — every application sent before this shipped — is full price.
  */
 
-import { offeringKey, type Offering } from '../application/offerings.js';
+import { offeringKey, unitLabel, type Offering } from '../application/offerings.js';
 import type { SchoolYear } from '../calendar/year.js';
+import { formatMoney } from '../money/settings.js';
 import type { Course, EnrolmentUnit } from './course.js';
 import { meetingDatesOn } from './slots.js';
 
@@ -96,6 +97,28 @@ export function countsFor(
  */
 export function stillOffered(offerings: readonly Offering[], counts: FrozenCounts): Offering[] {
   return offerings.filter((offering) => !hasEnded(counts[offeringKey(offering)]));
+}
+
+/**
+ * Whether the family is joining after the first meeting, which is when the
+ * application says anything about proration (pick A). Before it the price is
+ * the full one and there is nothing to explain.
+ */
+export function joinsPartway(counts: MeetingCounts | undefined): boolean {
+  return counts !== undefined && counts.remaining > 0 && counts.remaining < counts.total;
+}
+
+/** The gold line under a prorated class on the application (pick A). */
+export function proratedLine(offering: Offering, full: number, counts: MeetingCounts): string {
+  return (
+    `${formatMoney(proratedPrice(full, counts))} for the ${counts.remaining} of ${counts.total} ` +
+    `meetings remaining (${unitLabel(offering.unit).toLowerCase()} ${formatMoney(full)})`
+  );
+}
+
+/** The sentence the tuition line adds while a prorated class is ticked (pick A). */
+export function chargedForRemaining(courseTitle: string): string {
+  return `${courseTitle} is charged only for the meetings remaining.`;
 }
 
 /** Whether a prorated offering has no meetings left. No counts never has. */
