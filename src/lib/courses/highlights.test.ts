@@ -4,7 +4,7 @@ import { CATALOGUE } from './catalogue.js';
 import { highlightedCourses } from './highlights.js';
 
 /**
- * What the "New this spring" box and the home page's section list (#328).
+ * What the "New This Term" box and the home page's section list (#328).
  * Both pages render the surface only when this is non-empty.
  */
 describe('the highlighted classes', () => {

@@ -4,7 +4,7 @@ import CostsSection from '../components/home/CostsSection.astro';
 import FaithSection from '../components/home/FaithSection.astro';
 import HomeHero from '../components/home/HomeHero.astro';
 import InquirySection from '../components/home/InquirySection.astro';
-import SpringSection from '../components/home/SpringSection.astro';
+import HighlightedSection from '../components/home/HighlightedSection.astro';
 import TeachersSection from '../components/home/TeachersSection.astro';
 import WeekSection from '../components/home/WeekSection.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
@@ -76,7 +76,7 @@ const banner = announcementBanner(details);
 
 <BaseLayout details={details} title="Home" description={description} overHero banner={banner}>
   <HomeHero />
-  <SpringSection courses={courses} />
+  <HighlightedSection courses={courses} />
   <WeekSection courses={courses} rates={settings.rates} />
   <Ornament />
   <TeachersSection />

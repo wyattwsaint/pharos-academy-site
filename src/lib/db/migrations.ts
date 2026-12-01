@@ -1204,7 +1204,7 @@ export const MIGRATIONS: readonly Migration[] = [
   {
     /**
      * #328: the office can mark a class as one the site highlights — a "New
-     * this spring" badge, the Classes page's box and the home page's section.
+     * this term" badge, the Classes page's box and the home page's section.
      * A boolean, default false, so every existing row is unmarked until ticked.
      * Then the four classes new this spring (Jill's email, 2026-11-30) are
      * ticked once; Drawing and Painting is the Grades 5–8 class only, per the

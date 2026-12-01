@@ -668,6 +668,19 @@ This narrows one consequence of ADR-0004, which said the foreign key made a cour
 instructor impossible. The rest of that decision stands: one list, an instructor derived
 from the catalogue, and no course naming somebody who is not a person.
 
+### highlighted course
+
+A course the **office has ticked** in Admin › Courses so the site draws attention
+to it (#328). Shown publicly as **"New this term"**: a badge on its card, a place
+in the Classes page's "New This Term" box and a card in the home page's section.
+With none ticked, none of those render. The words are term-neutral on purpose:
+next term's classes need a tick, not a code change.
+
+A stored office flag, never inferred. Not the **enrolment unit** — a Spring course
+is a billing shape, not a promotion, and a highlighted course can be any unit.
+
+Not: "spring class", "featured", "new course" as a stored state.
+
 ### retired
 
 A **course** or a **person** the school is not currently running or listing, but

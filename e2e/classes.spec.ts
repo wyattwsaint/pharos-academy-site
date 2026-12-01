@@ -210,23 +210,23 @@ test.describe('the age axis', () => {
   });
 });
 
-/** The four the migrations tick "New this spring" (#328). */
-const SPRING = [
+/** The four the migrations tick "New this term" (#328). */
+const HIGHLIGHTED = [
   'drawing-and-painting-grades-5-8',
   'pilgrims-progress-for-kids',
   'insect-explorers',
   'what-is-a-community',
 ];
 
-test.describe('the classes new this spring (#328)', () => {
+test.describe('the classes new this term (#328)', () => {
   test('are listed in a box at the top, each linking to its own page', async ({ page }) => {
     await page.goto('/classes');
-    const box = page.getByTestId('spring-box');
-    await expect(box.getByRole('heading', { name: 'New this spring' })).toBeVisible();
+    const box = page.getByTestId('highlight-box');
+    await expect(box.getByRole('heading', { name: 'New This Term' })).toBeVisible();
     const hrefs = await box
       .getByRole('link')
       .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
-    expect(hrefs.sort()).toEqual(SPRING.map((slug) => `/classes/${slug}`).sort());
+    expect(hrefs.sort()).toEqual(HIGHLIGHTED.map((slug) => `/classes/${slug}`).sort());
   });
 
   test('carry a worded badge in every band they appear in, and no other card does', async ({
@@ -240,10 +240,10 @@ test.describe('the classes new this spring (#328)', () => {
       })),
     );
     for (const row of rows) {
-      if (SPRING.includes(row.slug)) expect(row.badge, row.slug).toContain('New this spring');
+      if (HIGHLIGHTED.includes(row.slug)) expect(row.badge, row.slug).toContain('New this term');
       else expect(row.badge, row.slug).toBeNull();
     }
-    for (const slug of SPRING) expect(rows.some((row) => row.slug === slug), slug).toBe(true);
+    for (const slug of HIGHLIGHTED) expect(rows.some((row) => row.slug === slug), slug).toBe(true);
   });
 });
 

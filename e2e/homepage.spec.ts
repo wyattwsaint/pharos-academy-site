@@ -512,17 +512,17 @@ test.describe('the page', () => {
     // #9's resolution, with its items 2 and 3 merged into the one timetable
     // section that variant E arrived at — real classes with real ages and
     // prices *is* "what a week looks like".
-    // `spring` (#328) is there because the migrations tick the spring classes.
-    expect(order).toEqual(['hero', 'spring', 'week', 'teachers', 'costs', 'faith', 'inquiry']);
+    // `highlighted` (#328) is there because the migrations tick four classes.
+    expect(order).toEqual(['hero', 'highlighted', 'week', 'teachers', 'costs', 'faith', 'inquiry']);
   });
 
-  test('shows the classes new this spring as cards, each opening its own page (#328)', async ({
+  test('shows the classes new this term as cards, each opening its own page (#328)', async ({
     page,
   }) => {
     await page.goto('/');
-    const spring = page.locator('[data-section="spring"]');
-    await expect(spring.getByRole('heading', { name: 'New this spring' })).toBeVisible();
-    const hrefs = await spring
+    const section = page.locator('[data-section="highlighted"]');
+    await expect(section.getByRole('heading', { name: 'New This Term' })).toBeVisible();
+    const hrefs = await section
       .getByRole('link')
       .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
     expect(hrefs.sort()).toEqual(

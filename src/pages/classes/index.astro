@@ -78,16 +78,16 @@ const jsonLd = [
     <div class="wide">
       {
         /*
-          #328. The classes the office ticked "New this spring", each a link to
+          #328. The classes the office ticked "New this term", each a link to
           its own page, above every band so nobody has to find them in one.
           Nothing ticked, no box: never an empty one or a heading on its own.
         */
       }
       {
         highlighted.length > 0 && (
-          <aside class="springbox" aria-labelledby="springbox-heading" data-testid="spring-box">
-            <h2 id="springbox-heading">
-              <span aria-hidden="true">✦</span> New this spring
+          <aside class="highlightbox" aria-labelledby="highlightbox-heading" data-testid="highlight-box">
+            <h2 id="highlightbox-heading">
+              <span aria-hidden="true">✦</span> New This Term
             </h2>
             <ul>
               {highlighted.map((course) => (

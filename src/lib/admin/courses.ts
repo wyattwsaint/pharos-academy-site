@@ -59,7 +59,7 @@ export type CourseFields = {
   assessmentFeeNote: string;
   prerequisites: string;
   instructorSlug: string;
-  /** The "New this spring" box (#328): ticked or not, never typed. */
+  /** The "New this term" box (#328): ticked or not, never typed. */
   highlighted: boolean;
 };
 
@@ -164,7 +164,7 @@ export const LABELS: Record<keyof CourseFields, string> = {
   assessmentFeeNote: 'Assessment fee note',
   prerequisites: 'Prerequisites',
   instructorSlug: 'Instructor',
-  highlighted: 'New this spring',
+  highlighted: 'New this term',
 };
 
 /**

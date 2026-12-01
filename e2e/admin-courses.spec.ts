@@ -250,7 +250,7 @@ test.describe('saving a class', () => {
      * spring class saved untouched, so the public specs' count never moves.
      */
     await page.goto('/admin/courses/insect-explorers');
-    const box = page.getByRole('checkbox', { name: 'New this spring' });
+    const box = page.getByRole('checkbox', { name: 'New this term' });
     await expect(box).toBeChecked();
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByTestId('save-banner')).toHaveAttribute('data-ok', 'true');
@@ -258,7 +258,7 @@ test.describe('saving a class', () => {
     await page.goto('/admin/courses/insect-explorers');
     await expect(box).toBeChecked();
     await page.goto(`/admin/courses/${SUBJECT.slug}`);
-    await expect(page.getByRole('checkbox', { name: 'New this spring' })).not.toBeChecked();
+    await expect(page.getByRole('checkbox', { name: 'New this term' })).not.toBeChecked();
   });
 
   test('saves a class with no instructor, and the list says one is wanted', async ({ page }) => {

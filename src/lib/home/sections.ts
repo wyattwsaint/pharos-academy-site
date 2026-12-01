@@ -22,13 +22,13 @@ import { CURRENT_FAMILIES_PATH } from '../current-families/section.js';
  * banner, which is on every page and does not need a slot here. Only the home
  * page surface went: the news page still carries every announcement.
  *
- * `spring` is the classes the office ticked "New this spring" (#328, pick A),
+ * `highlighted` is the classes the office ticked "New this term" (#328, pick A),
  * straight under the hero. The one conditional section: with nothing ticked it
  * renders nothing, and the page runs on from the hero to the week.
  */
 export const SECTION_ORDER = [
   'hero',
-  'spring',
+  'highlighted',
   'week',
   'teachers',
   'costs',

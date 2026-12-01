@@ -1,5 +1,6 @@
 ---
 import Ornament from '../Ornament.astro';
+import ClassBadge from '../classes/ClassBadge.astro';
 import { ageLine } from '../../lib/courses/ages.js';
 import type { Course } from '../../lib/courses/course.js';
 import { highlightedCourses } from '../../lib/courses/highlights.js';
@@ -7,7 +8,7 @@ import { timeLabel } from '../../lib/courses/schedule.js';
 import { classPath } from '../../lib/courses/views.js';
 
 /**
- * The classes new this spring, as cards that each open the class's own page
+ * The classes new this term, as cards that each open the class's own page
  * (#328, pick A).
  *
  * Read from the flag the office ticks in Admin › Courses, so a visitor who
@@ -23,18 +24,16 @@ const highlighted = highlightedCourses(Astro.props.courses);
 
 {
   highlighted.length > 0 && (
-    <section class="band" id="spring" data-section="spring">
+    <section class="band" id="highlighted" data-section="highlighted">
       <div class="wide">
-        <h2>New this spring</h2>
-        <ul class="springcards">
+        <h2>New This Term</h2>
+        <ul class="highlightcards">
           {highlighted.map((course) => (
             <li>
-              <a class="springcard" href={classPath(course.slug)}>
-                <span class="classbadge classbadge-new">
-                  <span aria-hidden="true">✦</span> New this spring
-                </span>
+              <a class="highlightcard" href={classPath(course.slug)}>
+                <ClassBadge state="new" />
                 <strong>{course.title}</strong>
-                <span class="springcard-meta">
+                <span class="highlightcard-meta">
                   {course.days.join(' & ')} · {timeLabel(course.start, course.end)} ·{' '}
                   {ageLine(course)}
                 </span>

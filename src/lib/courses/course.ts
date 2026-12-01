@@ -157,7 +157,7 @@ export type Course = {
   retiredAt: Date | null;
   /**
    * Whether the site highlights this class as new this term (#328) — a badge on
-   * its card, the Classes page's "New this spring" box and the home page's
+   * its card, the Classes page's "New This Term" box and the home page's
    * section. Ticked by the office in the admin, never inferred from `enrolment`
    * (the billing unit, not a promotion). With none ticked, none of those render.
    */

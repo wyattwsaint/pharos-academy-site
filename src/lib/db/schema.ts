@@ -272,7 +272,7 @@ export const courses = pgTable('courses', {
    */
   retiredAt: timestamp('retired_at', { withTimezone: true }),
   /**
-   * Whether the site draws attention to this class (#328): a "New this spring"
+   * Whether the site draws attention to this class (#328): a "New this term"
    * badge on its card and a place in the Classes page's box and the home page's
    * section. Set by the office in the admin; false for everything else.
    */
