@@ -7,6 +7,7 @@ import { REGISTRATION_LABEL } from '../src/lib/home/registration-cta.js';
 import { INQUIRY_PATH } from '../src/lib/inquiry/inquiry.js';
 import { STAFF_PATH } from '../src/lib/people/views.js';
 import { SCHOOL_DESCRIPTION_TITLE } from '../src/lib/site.js';
+import { FOOTER_CREDIT } from '../src/lib/site-credit.js';
 
 /**
  * The homepage's acceptance criteria from #21, one describe block each.
@@ -721,9 +722,10 @@ test.describe('the footer credit', () => {
       await page.goto(path);
       const credit = page
         .locator('.site-footer')
-        .getByRole('link', { name: 'Website by MWA Forge', exact: true });
+        .getByRole('link', { name: FOOTER_CREDIT.name, exact: false });
       await expect(credit).toHaveCount(1);
-      await expect(credit).toHaveAttribute('href', 'https://mwaforge.com/');
+      await expect(credit).toHaveAccessibleName(`${FOOTER_CREDIT.lead} ${FOOTER_CREDIT.name}`);
+      await expect(credit).toHaveAttribute('href', FOOTER_CREDIT.href);
       await expect(credit).toHaveAttribute('rel', 'external');
       await expect(credit.locator('svg')).toHaveAttribute('aria-hidden', 'true');
       await expect(credit.locator('svg')).toBeVisible();

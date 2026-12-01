@@ -9,13 +9,9 @@
  * inline lockup in mwaforge app/globals.css: caps the MWA height (0.7em),
  * 0.5ch gap, 0.1em tracking. Decorative: the link around it carries the name.
  */
-interface Props {
-  class?: string;
-}
-const { class: className } = Astro.props;
 ---
 
-<svg class={className} viewBox="0 -1 315 33" fill="currentColor" aria-hidden="true" focusable="false">
+<svg viewBox="0 -1 315 33" fill="currentColor" aria-hidden="true" focusable="false">
   <path d="M7 0 L0 0 L0 31 L6 31 L6 12 L9 12 L23 25 L17 11 Z M39 0 L46 0 L46 31 L40 31 L40 12 L37 12 L23 25 L29 11 Z" />
   <path d="M53 0 L61 0 L72 31 L69 31 Z M69 31 L75 0 L82 0 L75 31 Z M75 0 L83 0 L94 31 L91 31 Z M91 31 L101 0 L109 0 L97 31 Z" />
   <path d="M121 0 L129 0 L111 31 L104 31 Z M123 0 L131 0 L148 31 L140 31 Z M123 20 L142 20 L145 25 L123 25 Z" />

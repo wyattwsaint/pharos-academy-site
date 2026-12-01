@@ -1829,7 +1829,7 @@ html.nav-menu-open body {
   color: var(--color-cream);
 }
 
-.site-footer-credit svg {
+.site-footer a.site-footer-credit svg {
   display: block;
   height: 12px;
   width: auto;
