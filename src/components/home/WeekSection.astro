@@ -7,6 +7,12 @@ import {
   TIMETABLE,
   type ClassEntry,
 } from '../../lib/home/timetable.js';
+import {
+  SHORT_TITLE,
+  statusOf,
+  timetableStatusOf,
+  type Variant,
+} from '../../lib/courses/term-status.prototype.js';
 import type { RateCard } from '../../lib/money/settings.js';
 
 /**
@@ -45,9 +51,14 @@ interface Props {
   courses: readonly Course[];
   /** The school's two hourly rates, from the money settings. */
   rates: RateCard;
+  /** PROTOTYPE (#328, #330). */
+  protoVariant?: Variant | null;
 }
 
-const { courses, rates } = Astro.props;
+const { courses, rates, protoVariant = null } = Astro.props;
+const springTitles = courses
+  .filter((c) => statusOf(c.slug) === 'new')
+  .map((c) => SHORT_TITLE[c.slug] ?? c.title);
 const bySlug = new Map(courses.map((course) => [course.slug, course]));
 const tracks = activeDayTracks();
 
@@ -63,6 +74,14 @@ function metaFor(entry: ClassEntry): string {
       <div>
         <p class="label">What a week looks like</p>
         <h2 class="mt-4">Mornings here. Afternoons yours.</h2>
+        {protoVariant === 'c' && springTitles.length > 0 && (
+          <div class="proto-c-callout">
+            <p>
+              <strong>New this spring:</strong> {springTitles.slice(0, -1).join(', ')} and {springTitles.at(-1)}{springTitles.at(-1)?.endsWith('?') ? '' : '.'}{' '}
+              <a href="/classes?variant=c&show=open">See what is open now</a>
+            </p>
+          </div>
+        )}
       </div>
       <figure class="plate">
         <img src="/imagery/still-desk.webp" alt="" width="1400" height="933" loading="lazy" />
@@ -92,8 +111,9 @@ function metaFor(entry: ClassEntry): string {
                     <div class:list={['cell', { free: cell.length === 0 }]}>
                       {cell.map((entry) => {
                         const meta = metaFor(entry);
+                        const st = protoVariant ? timetableStatusOf(entry.id) : null;
                         return (
-                        <div data-disclosure-cell>
+                        <div data-disclosure-cell class:list={[st === 'closed' && 'proto-cell-closed']}>
                           <button
                             class="class"
                             type="button"
@@ -101,12 +121,19 @@ function metaFor(entry: ClassEntry): string {
                             aria-expanded="false"
                             aria-controls={`class-${entry.id}`}
                           >
+                            {st === 'new' && protoVariant === 'a' && <span class="proto-tt proto-tt-new">✦ New this spring</span>}
+                            {st === 'new' && protoVariant === 'b' && <span class="proto-tt proto-tt-b-new">New this spring</span>}
+                            {st === 'new' && protoVariant === 'c' && <span class="proto-tt proto-tt-c-new">New</span>}
+                            {st === 'closed' && <span class="proto-tt proto-tt-closed">↻ {protoVariant === 'b' ? 'Next year' : 'Back next year'}</span>}
                             <span class="title">{entry.title}</span>
                             <span class="ends">{entry.ends}</span>
                             <span class="meta">{meta}</span>
                           </button>
                           <div class="class-panel" id={`class-${entry.id}`} data-disclosure-panel>
                             {entry.description}
+                            {st === 'closed' && (
+                              <p class="proto-panel-note">Not open this year. We plan to offer it again next year.</p>
+                            )}
                           </div>
                         </div>
                         );

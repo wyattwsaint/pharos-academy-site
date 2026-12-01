@@ -1,0 +1,48 @@
+---
+/**
+ * PROTOTYPE — throwaway (#328, #330). The floating variant bar. Dev only.
+ */
+import '../styles/term-status.prototype.css';
+import { VARIANTS, type Variant } from '../lib/courses/term-status.prototype.js';
+
+interface Props {
+  current: Variant | null;
+}
+const { current } = Astro.props;
+const show = import.meta.env.DEV;
+const name = VARIANTS.find((v) => v.key === current)?.name ?? 'Site as it is today';
+---
+
+{
+  show && (
+    <div class="proto-switcher" data-proto-switcher data-current={current ?? ''}>
+      <button type="button" data-step="-1" aria-label="Previous variant">←</button>
+      <span>
+        <strong>{current ? current.toUpperCase() : '–'}</strong> {name}
+      </span>
+      <button type="button" data-step="1" aria-label="Next variant">→</button>
+    </div>
+  )
+}
+
+<script>
+  const bar = document.querySelector<HTMLElement>('[data-proto-switcher]');
+  const keys = ['a', 'b', 'c'];
+  function go(step: number) {
+    const now = bar?.dataset.current ?? '';
+    const at = keys.indexOf(now);
+    const next = keys[(at + step + keys.length) % keys.length] ?? 'a';
+    const url = new URL(location.href);
+    url.searchParams.set('variant', next);
+    location.assign(url);
+  }
+  bar?.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((b) =>
+    b.addEventListener('click', () => go(Number(b.dataset.step))),
+  );
+  document.addEventListener('keydown', (e) => {
+    const t = e.target as HTMLElement | null;
+    if (t && (t.closest('input, textarea, select, [contenteditable]'))) return;
+    if (e.key === 'ArrowLeft') go(-1);
+    if (e.key === 'ArrowRight') go(1);
+  });
+</script>

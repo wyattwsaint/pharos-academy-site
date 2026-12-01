@@ -18,6 +18,8 @@ import { SITE_URL } from '../../lib/site.js';
 import { INQUIRY_HREF } from '../../lib/home/sections.js';
 import { bySlug, instructorOf } from '../../lib/people/person.js';
 import { listEveryPerson } from '../../lib/people/store.js';
+import PrototypeSwitcher from '../../components/PrototypeSwitcher.prototype.astro';
+import { SHORT_TITLE, statusOf, variantOf } from '../../lib/courses/term-status.prototype.js';
 
 /**
  * One class, at its own address (#22).
@@ -86,6 +88,12 @@ const meetings = schoolYear ? courseMeetings(schoolYear, course) : null;
 
 const retired = course.retiredAt !== null;
 
+// PROTOTYPE (#328, #330) — `?variant=a|b|c`; absent = today's page.
+const proto = variantOf(Astro.url);
+const protoStatus = proto && !retired ? statusOf(course.slug) : null;
+const protoClosed = protoStatus === 'closed';
+const springOpen = running.filter((c) => statusOf(c.slug) === 'new');
+
 const description = retired
   ? `${course.title} at Pharos Academy — not currently running. The school expects to offer it again.`
   : `${course.title} at Pharos Academy — ${ageLine(course)}, ${course.days.join(
@@ -124,11 +132,36 @@ const jsonLd = retired
     <div class="wide">
       <p class="label">
         <a href={CLASS_VIEWS[0]?.path}>Classes</a> · {course.stages.join(' · ')}
+        {proto === 'b' && protoClosed && <> · <span aria-hidden="true">↻</span> Back next year</>}
+        {proto === 'b' && protoStatus === 'new' && <> · New this spring</>}
       </p>
       <h1 class="mt-4">{course.title}</h1>
       <p class="sub mt-5">
         {course.days.join(' and ')} · {timeLabel(course.start, course.end)} · {ageLine(course)}
+        {proto === 'c' && protoClosed && <> · <strong><span aria-hidden="true">↻</span> Back next year</strong></>}
+        {proto === 'c' && protoStatus === 'new' && <> · <strong>New this spring, open now</strong></>}
       </p>
+      {proto === 'c' && protoClosed && (
+        <p class="mt-4">
+          Not open this year. We plan to offer it again next year.{' '}
+          <a href="/classes?variant=c&show=open">See what is open now</a>
+        </p>
+      )}
+      {proto === 'a' && protoClosed && (
+        <div class="proto-class-a mt-7" role="note">
+          <p><strong><span aria-hidden="true">↻</span> Back next year</strong></p>
+          <p>This class is not open for new students this year. We plan to offer it again next year.</p>
+          <p>
+            New this spring:{' '}
+            {springOpen.map((c, i) => (
+              <>{i > 0 && ', '}<a href={`/classes/${c.slug}?variant=a`}>{SHORT_TITLE[c.slug] ?? c.title}</a></>
+            ))}
+          </p>
+        </div>
+      )}
+      {proto === 'a' && protoStatus === 'new' && (
+        <p class="mt-5"><span class="proto-badge proto-badge-new"><span aria-hidden="true">✦</span> New this spring</span></p>
+      )}
     </div>
   </section>
 
@@ -159,9 +192,21 @@ const jsonLd = retired
       <div class="classdetail">
         <div>
           <p class="classdetail-lede">{course.description}</p>
-          {!retired && (
+          {proto === 'b' && protoClosed ? (
+            <div class="proto-class-b">
+              <h2><span aria-hidden="true">↻</span> Back next year</h2>
+              <p>This class is not open this year. We plan to offer it again next year.</p>
+              <p>Open this spring:</p>
+              <ul>
+                {springOpen.map((c) => (
+                  <li><a href={`/classes/${c.slug}?variant=b`}>{SHORT_TITLE[c.slug] ?? c.title}</a></li>
+                ))}
+              </ul>
+              <a class="btn mt-5" href={INQUIRY_HREF}>Ask us about next year</a>
+            </div>
+          ) : !retired && (
             <a class="btn solid" href={INQUIRY_HREF}>
-              Ask us about this class
+              {proto && protoClosed ? 'Ask us about next year' : 'Ask us about this class'}
             </a>
           )}
         </div>
@@ -180,7 +225,7 @@ const jsonLd = retired
           nothing about retirement — and a list of Tuesdays under a notice
           saying the class is not running is the page contradicting itself.
         */
-        !retired && <CourseDates meetings={meetings} />
+        !retired && !protoClosed && <CourseDates meetings={meetings} />
       }
 
       <h2 class="mt-9">Also on {course.days.join(' and ')}</h2>
@@ -203,4 +248,5 @@ const jsonLd = retired
       </p>
     </div>
   </section>
+  <PrototypeSwitcher current={proto} />
 </BaseLayout>

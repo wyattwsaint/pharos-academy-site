@@ -57,6 +57,8 @@ import {
 import { classTally } from '../../lib/application/tally.js';
 import { configuredMailer } from '../../lib/backup/monthly.js';
 import { SITE_URL } from '../../lib/site.js';
+import PrototypeSwitcher from '../../components/PrototypeSwitcher.prototype.astro';
+import { statusOf, variantOf } from '../../lib/courses/term-status.prototype.js';
 import { getSchoolYear } from '../../lib/calendar/store.js';
 import {
   americanDateLabel,
@@ -173,6 +175,22 @@ const payLinks = {
 const settings = await getMoneySettings(db);
 const courses = await listCourses(db);
 const offerings = offeringsOf(courses);
+
+/*
+ * PROTOTYPE (#328, #330) — `?variant=a|b|c`; absent = today's page.
+ * `?class=<slug>` stands in for a pre-filled link that names a class: the real
+ * link (#317) carries no class yet. Render-only; the POST path is untouched.
+ */
+const proto = variantOf(Astro.url);
+const protoAsked = proto ? (Astro.url.searchParams.get('class') ?? '') : '';
+const protoAskedCourse = courses.find((c) => c.slug === protoAsked);
+const protoDropped =
+  protoAskedCourse && statusOf(protoAskedCourse.slug) === 'closed' ? protoAskedCourse : null;
+const pickerOfferings =
+  proto === 'a' || proto === 'b'
+    ? offerings.filter((o) => statusOf(o.course.slug) !== 'closed')
+    : offerings;
+const restingCourses = proto ? courses.filter((c) => statusOf(c.slug) === 'closed') : [];
 
 /*
  * The year the clash rule measures against.
@@ -463,6 +481,11 @@ if (Astro.request.method === 'POST') {
   // "6, 9 and 13" on the inquiry opens the form on three, so the family sees
   // the number they already told us rather than being asked it twice.
   rows = childRows(null, values.children.length);
+  // PROTOTYPE: a named open class is ticked for the first child; a closed one is dropped.
+  if (proto && protoAskedCourse && !protoDropped) {
+    const first = offerings.find((o) => o.course.slug === protoAskedCourse.slug);
+    if (first && values.children[0]) values.children[0].offeringKeys = [offeringKey(first)];
+  }
 }
 
 /**
@@ -788,6 +811,22 @@ const description =
               phone number and a row for each child. Change anything that has moved on.
             </p>
           ))
+      }
+
+      {
+        proto === 'a' && protoDropped && (
+          <p class="notice mt-7" role="status">
+            {protoDropped.title} is not open this year, so we left it off. We plan to offer it again
+            next year. The classes open now are under Choosing classes.
+          </p>
+        )
+      }
+      {
+        proto === 'c' && protoDropped && (
+          <p class="notice mt-7" role="status">
+            One class in your link is not open this year. It is marked under Choosing classes.
+          </p>
+        )
       }
 
       {
@@ -1307,22 +1346,33 @@ const description =
 
                 <fieldset class="picker mt-6" id={index === 0 ? 'apply-classes' : undefined}>
                   <legend>Classes for This Child</legend>
-                  {offerings.length === 0 ? (
+                  {proto === 'b' && protoDropped && index === 0 && (
+                    <p class="proto-app-dropped" role="status">
+                      <span aria-hidden="true">↻</span> {protoDropped.title} is not open this year. We
+                      plan to offer it again next year. Choose from the classes open now.
+                    </p>
+                  )}
+                  {pickerOfferings.length === 0 ? (
                     <p class="hint">
                       Nothing is open for enrollment at the moment. Please{' '}
                       <a href={INQUIRY_PATH}>write to us</a> and we will tell you when it is.
                     </p>
                   ) : (
                     <ul class="offerings">
-                      {offerings.map((offering, at) => (
+                      {pickerOfferings.map((offering, at) => {
+                        const resting = proto === 'c' && statusOf(offering.course.slug) === 'closed';
+                        const droppedRow =
+                          resting && index === 0 && protoDropped?.slug === offering.course.slug;
+                        return (
                         <li>
-                          <label class="check">
+                          <label class:list={['check', resting && 'proto-disabled', droppedRow && 'proto-dropped-row']}>
                             <input
                               type="checkbox"
                               name={`child-${index}-classes`}
                               value={offeringKey(offering)}
                               data-price={offeringPrice(offering, settings)}
-                              checked={childAt(index).offeringKeys.includes(offeringKey(offering))}
+                              checked={!resting && childAt(index).offeringKeys.includes(offeringKey(offering))}
+                              disabled={resting}
                               aria-describedby={errors.classes ? 'apply-classes-error' : undefined}
                               autofocus={focus === 'classes' && index === 0 && at === 0}
                             />
@@ -1332,11 +1382,33 @@ const description =
                                 {offering.course.days.join(' and ')},{' '}
                                 {timeLabel(offering.course.start, offering.course.end)}
                               </span>
+                              {resting && (
+                                <span class="proto-why">
+                                  <span aria-hidden="true">↻</span>{' '}
+                                  {droppedRow
+                                    ? 'You asked about this class. It is not open this year. We plan to offer it again next year.'
+                                    : 'Not open this year. Back next year.'}
+                                </span>
+                              )}
                             </span>
                           </label>
                         </li>
-                      ))}
+                        );
+                      })}
                     </ul>
+                  )}
+                  {proto === 'a' && restingCourses.length > 0 && (
+                    <div class="proto-app-resting">
+                      <p><span aria-hidden="true">↻</span> Back next year, not open this year:</p>
+                      <ul>
+                        {restingCourses.map((c) => <li>{c.title}</li>)}
+                      </ul>
+                    </div>
+                  )}
+                  {proto === 'b' && restingCourses.length > 0 && (
+                    <p class="proto-app-resting">
+                      Our other classes come back next year. <a href="/classes?variant=b">See every class</a>
+                    </p>
                   )}
                 </fieldset>
 
@@ -1762,6 +1834,7 @@ const description =
       </form>
     )
   }
+  <PrototypeSwitcher current={proto} />
 </BaseLayout>
 
 <script>

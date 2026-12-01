@@ -12,6 +12,11 @@ import { listCourses } from '../lib/courses/store.js';
 import { getDb } from '../lib/db/client.js';
 import { announcementBanner } from '../lib/home/announcement-banner.js';
 import { getMoneySettings } from '../lib/money/store.js';
+import PrototypeSwitcher from '../components/PrototypeSwitcher.prototype.astro';
+import { SHORT_TITLE, statusOf, variantOf } from '../lib/courses/term-status.prototype.js';
+import { ageLine } from '../lib/courses/ages.js';
+import { timeLabel } from '../lib/courses/schedule.js';
+import { classPath } from '../lib/courses/views.js';
 
 /**
  * The homepage, in "Beacon, warmed" — variant E, approved by George and Jill
@@ -71,17 +76,52 @@ const settings = await getMoneySettings(db);
  * nothing at all in that region rather than an empty bar.
  */
 const banner = announcementBanner(details);
+
+// PROTOTYPE (#328, #330) — `?variant=a|b|c`; absent = today's page.
+const proto = variantOf(Astro.url);
+const spring = courses.filter((c) => statusOf(c.slug) === 'new');
 ---
 
 <BaseLayout details={details} title="Home" description={description} overHero banner={banner}>
   <HomeHero />
-  <WeekSection courses={courses} rates={settings.rates} />
+  {proto === 'a' && spring.length > 0 && (
+    <section class="band proto-a-home" data-section="proto-spring">
+      <div class="wide">
+        <p class="label">Spring 2027</p>
+        <h2 class="mt-4">New this spring</h2>
+        <p class="mt-4 text-ink-2">Four new classes start in January. There is still room to join.</p>
+        <div class="springcards">
+          {spring.map((c) => (
+            <a class="springcard" href={classPath(c.slug)}>
+              <span class="proto-badge proto-badge-new"><span aria-hidden="true">✦</span> New this spring</span>
+              <strong>{SHORT_TITLE[c.slug] ?? c.title}</strong>
+              <span class="sc-meta">{c.days.join(' & ')} · {timeLabel(c.start, c.end)} · {ageLine(c)}</span>
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+  {proto === 'a' && spring.length > 0 && <Ornament />}
+  {proto === 'b' && spring.length > 0 && (
+    <section class="proto-b-homeband" data-section="proto-spring">
+      <div class="wide">
+        <div>
+          <p class="eyebrow">New this spring</p>
+          <p class="names">{spring.map((c) => SHORT_TITLE[c.slug] ?? c.title).join(' · ')}</p>
+        </div>
+        <a class="btn gold" href="/classes?variant=b#spring">See spring classes</a>
+      </div>
+    </section>
+  )}
+  <WeekSection courses={courses} rates={settings.rates} protoVariant={proto} />
   <Ornament />
   <TeachersSection />
   <Ornament />
   <CostsSection courses={courses} settings={settings} />
   <FaithSection />
   <InquirySection />
+  <PrototypeSwitcher current={proto} />
 </BaseLayout>
 
 <script>

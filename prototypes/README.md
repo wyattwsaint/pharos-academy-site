@@ -176,3 +176,26 @@ axe violations at any width**, closed or with a H.O.P.E. card open. What remains
 is the same 11–12 nodes as before — the hero type over the moving video, which axe cannot
 evaluate against a video frame and which no number has yet been put to. **No real device
 has seen this**; 390px here is a true 390px *layout*, not a phone.
+
+## Spring classes and closed classes — `?variant=a|b|c` on the real pages
+
+**Question:** [#328](https://github.com/wyattwsaint/pharos-academy-site/issues/328) and
+[#330](https://github.com/wyattwsaint/pharos-academy-site/issues/330), built together: how a class
+that is new and open this spring is marked beside one that is closed for the year but coming back.
+
+Lives on the throwaway branch `prototype/328-330-spring-and-closed-classes`, not in main. Run
+`npm run dev`, then add `?variant=a`, `b` or `c` to `/classes`, `/`, any class page (for example
+`/classes/kingdom-math`) or `/admissions/apply?class=kingdom-math`. No `variant` means the site as it
+is today. `←` / `→` or the floating bar switch variants.
+
+| | | |
+|---|---|---|
+| `a` | **Badges and a spring section** | A "New this spring" strip at the top of /classes, a badge on every card, a home section of four cards. Closed classes keep their cards, muted, with a "Back next year" badge. |
+| `b` | **Spring first, the rest set apart** | An "Open for spring" group above the age bands; inside each band, closed classes drop into a compact "Back next year" list. A navy band under the home hero. |
+| `c` | **Open now / back next year filter** | A three-way filter at the top of /classes, a "New" ribbon on cards and a status line on every card. The home page gets a callout inside the existing timetable section. |
+
+The flags are hard-coded in `src/lib/courses/term-status.prototype.ts`: the four spring classes are
+new, Letter of the Week is open, everything else is closed. `?class=` on the application stands in
+for a pre-filled link naming a class; the real link (#317) carries no class yet. Render-only: the
+application's submit path is untouched. Shots are in `docs/prototypes/328/`. The site has no dark
+mode, so there are no dark shots.

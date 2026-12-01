@@ -5,6 +5,7 @@ import { priceSummary } from '../../lib/courses/pricing.js';
 import type { RateCard } from '../../lib/money/settings.js';
 import { timeLabel } from '../../lib/courses/schedule.js';
 import { classPath } from '../../lib/courses/views.js';
+import { statusOf, type Variant } from '../../lib/courses/term-status.prototype.js';
 
 /**
  * One class, as a card that opens its description.
@@ -34,13 +35,21 @@ interface Props {
    * is a component that could publish last year's figure.
    */
   rates: RateCard;
+  /** PROTOTYPE (#328, #330): which variant's marker to draw, if any. */
+  protoVariant?: Variant | null;
 }
 
-const { course, idPrefix, rates } = Astro.props;
+const { course, idPrefix, rates, protoVariant = null } = Astro.props;
+const status = protoVariant ? statusOf(course.slug) : null;
 const panelId = `${idPrefix}-${course.slug}`;
 ---
 
-<div class="classcard" data-disclosure-cell data-course={course.slug}>
+<div
+  class:list={['classcard', protoVariant && `proto-${protoVariant}`, status && `is-${status}`]}
+  data-disclosure-cell
+  data-course={course.slug}
+>
+  {protoVariant === 'c' && status === 'new' && <span class="proto-ribbon">New</span>}
   <button
     class="classcard-trigger"
     type="button"
@@ -48,13 +57,31 @@ const panelId = `${idPrefix}-${course.slug}`;
     aria-expanded="false"
     aria-controls={panelId}
   >
+    {protoVariant === 'a' && status === 'new' && (
+      <span class="proto-badge proto-badge-new"><span aria-hidden="true">✦</span> New this spring</span>
+    )}
+    {protoVariant === 'a' && status === 'closed' && (
+      <span class="proto-badge proto-badge-closed"><span aria-hidden="true">↻</span> Back next year</span>
+    )}
     <span class="title">{course.title}</span>
     <span class="when">{course.days.join(' & ')} · {timeLabel(course.start, course.end)}</span>
     <span class="meta">{ageLine(course)} · {priceSummary(course, rates)}</span>
+    {protoVariant === 'b' && status === 'new' && (
+      <span class="proto-b-tag">New this spring</span>
+    )}
+    {protoVariant === 'c' && status === 'closed' && (
+      <span class="proto-cnote"><span aria-hidden="true">↻</span> Not open this year. Back next year.</span>
+    )}
+    {protoVariant === 'c' && status !== 'closed' && status && (
+      <span class="proto-cnote proto-cnote-open"><span aria-hidden="true">●</span> Open now for spring</span>
+    )}
   </button>
 
   <div class="classcard-panel" id={panelId} data-disclosure-panel>
     <p>{course.description}</p>
+    {protoVariant && status === 'closed' && (
+      <p class="proto-panel-note">We are not taking new students for this class this year. We plan to offer it again next year.</p>
+    )}
     <a class="classcard-more" href={classPath(course.slug)}>
       Everything about {course.title}
     </a>

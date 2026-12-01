@@ -10,6 +10,9 @@ import { viewFor } from '../../lib/courses/views.js';
 import { getDb } from '../../lib/db/client.js';
 import { getMoneySettings } from '../../lib/money/store.js';
 import { SITE_URL } from '../../lib/site.js';
+import PrototypeSwitcher from '../../components/PrototypeSwitcher.prototype.astro';
+import { SHORT_TITLE, statusOf, variantOf } from '../../lib/courses/term-status.prototype.js';
+import { classPath } from '../../lib/courses/views.js';
 
 
 /**
@@ -44,6 +47,19 @@ const courses = await listCourses(db);
 const { rates } = await getMoneySettings(db);
 const bands = coursesByBand(courses);
 
+// PROTOTYPE (#328, #330) — `?variant=a|b|c`; absent = today's page.
+const proto = variantOf(Astro.url);
+const springCourses = courses.filter((c) => statusOf(c.slug) === 'new');
+const openCourses = courses.filter((c) => statusOf(c.slug) !== 'closed');
+const closedCount = courses.length - openCourses.length;
+const show = proto === 'c' ? (Astro.url.searchParams.get('show') ?? 'all') : 'all';
+const keep = (slug: string) =>
+  show === 'open' ? statusOf(slug) !== 'closed' : show === 'closed' ? statusOf(slug) === 'closed' : true;
+const shownBands = bands
+  .map(({ band, courses: inBand }) => ({ band, courses: inBand.filter((c) => keep(c.slug)) }))
+  .filter(({ courses: inBand }) => inBand.length > 0);
+const showHref = (s: string) => `/classes?variant=c${s === 'all' ? '' : `&show=${s}`}`;
+
 /*
  * The classes this page lists, as a list of their own pages (#151).
  *
@@ -72,6 +88,7 @@ const jsonLd = [
     lede="Ages first, because that is how the school writes them — the grade equivalents on each class are approximations. A class appears under every age it is open to."
   />
 
+  {proto === null && (
   <section class="band" data-section="by-age">
     <div class="wide">
       <nav class="bandjump" aria-label="Jump to an age band">
@@ -117,6 +134,134 @@ const jsonLd = [
       </p>
     </div>
   </section>
+  )}
+
+  {proto === 'a' && (
+    <section class="band" data-section="by-age">
+      <div class="wide">
+        {springCourses.length > 0 && (
+          <aside class="proto-a-strip" aria-labelledby="proto-a-strip-h">
+            <h2 id="proto-a-strip-h"><span aria-hidden="true">✦</span> New this spring</h2>
+            <ul>
+              {springCourses.map((c) => (
+                <li>
+                  <a href={classPath(c.slug)}>{SHORT_TITLE[c.slug] ?? c.title}</a>
+                  <span>{c.days.join(' & ')} · {ageLine(c)}</span>
+                </li>
+              ))}
+            </ul>
+            <p>Most other classes are closed for this year and come back next year. They stay listed below.</p>
+          </aside>
+        )}
+        <nav class="bandjump" aria-label="Jump to an age band">
+          {bands.map(({ band }) => <a href={`#${band.id}`}>{band.label}</a>)}
+        </nav>
+        {bands.map(({ band, courses: inBand }) => (
+          <div class="ageband">
+            <h2 id={band.id}>{band.label}</h2>
+            <p class="ageband-count">{inBand.length} classes for this age.</p>
+            <disclosure-group data-disclosure-group={`classes-${band.id}`}>
+              <div class="classcards">
+                {inBand.map((course) => (
+                  <ClassCard course={course} idPrefix={band.id} rates={rates} protoVariant="a" />
+                ))}
+              </div>
+            </disclosure-group>
+          </div>
+        ))}
+      </div>
+    </section>
+  )}
+
+  {proto === 'b' && (
+    <section class="band" data-section="by-age">
+      <div class="wide">
+        {openCourses.length > 0 && (
+          <div class="proto-b-spring" id="spring">
+            <p class="label">Spring 2027</p>
+            <h2>Open for spring</h2>
+            <p class="proto-b-lede">These are the classes you can still join this year. Four of them are new.</p>
+            <disclosure-group data-disclosure-group="classes-spring">
+              <div class="classcards">
+                {openCourses.map((course) => (
+                  <ClassCard course={course} idPrefix="spring" rates={rates} protoVariant="b" />
+                ))}
+              </div>
+            </disclosure-group>
+          </div>
+        )}
+        <h2 class="proto-b-allh">Every class, by age</h2>
+        <nav class="bandjump" aria-label="Jump to an age band">
+          {bands.map(({ band }) => <a href={`#${band.id}`}>{band.label}</a>)}
+        </nav>
+        {bands.map(({ band, courses: inBand }) => {
+          const open = inBand.filter((c) => statusOf(c.slug) !== 'closed');
+          const resting = inBand.filter((c) => statusOf(c.slug) === 'closed');
+          return (
+            <div class="ageband">
+              <h3 class="proto-b-bandh" id={band.id}>{band.label}</h3>
+              {open.length > 0 && (
+                <disclosure-group data-disclosure-group={`classes-${band.id}`}>
+                  <div class="classcards">
+                    {open.map((course) => (
+                      <ClassCard course={course} idPrefix={band.id} rates={rates} protoVariant="b" />
+                    ))}
+                  </div>
+                </disclosure-group>
+              )}
+              {resting.length > 0 && (
+                <div class="proto-b-resting">
+                  <p class="proto-b-restingh"><span aria-hidden="true">↻</span> Back next year</p>
+                  <ul>
+                    {resting.map((c) => (
+                      <li>
+                        <a href={classPath(c.slug)}>{c.title}</a>
+                        <span>{c.days.join(' & ')} · {ageLine(c)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  )}
+
+  {proto === 'c' && (
+    <section class="band" data-section="by-age">
+      <div class="wide">
+        <nav class="proto-c-filter" aria-label="Show classes">
+          <a href={showHref('all')} aria-current={show === 'all' ? 'page' : undefined}>All classes <span>{courses.length}</span></a>
+          <a href={showHref('open')} aria-current={show === 'open' ? 'page' : undefined}><span aria-hidden="true">●</span> Open now <span>{openCourses.length}</span></a>
+          <a href={showHref('closed')} aria-current={show === 'closed' ? 'page' : undefined}><span aria-hidden="true">↻</span> Back next year <span>{closedCount}</span></a>
+        </nav>
+        <p class="proto-c-legend">
+          <span class="proto-ribbon proto-ribbon-inline">New</span> marks the four classes new this spring.
+          Classes marked <span aria-hidden="true">↻</span> are not open this year. We plan to offer them again next year.
+        </p>
+        <nav class="bandjump" aria-label="Jump to an age band">
+          {shownBands.map(({ band }) => <a href={`#${band.id}`}>{band.label}</a>)}
+        </nav>
+        {shownBands.map(({ band, courses: inBand }) => (
+          <div class="ageband">
+            <h2 id={band.id}>{band.label}</h2>
+            <p class="ageband-count">{inBand.length} classes{show === 'open' ? ' open now' : show === 'closed' ? ' back next year' : ''}.</p>
+            <disclosure-group data-disclosure-group={`classes-${band.id}`}>
+              <div class="classcards">
+                {inBand.map((course) => (
+                  <ClassCard course={course} idPrefix={band.id} rates={rates} protoVariant="c" />
+                ))}
+              </div>
+            </disclosure-group>
+          </div>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <PrototypeSwitcher current={proto} />
 </BaseLayout>
 
 <script>
