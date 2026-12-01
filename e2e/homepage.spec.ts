@@ -722,9 +722,8 @@ test.describe('the footer credit', () => {
       await page.goto(path);
       const credit = page
         .locator('.site-footer')
-        .getByRole('link', { name: FOOTER_CREDIT.name, exact: false });
+        .getByRole('link', { name: FOOTER_CREDIT.label, exact: true });
       await expect(credit).toHaveCount(1);
-      await expect(credit).toHaveAccessibleName(`${FOOTER_CREDIT.lead} ${FOOTER_CREDIT.name}`);
       await expect(credit).toHaveAttribute('href', FOOTER_CREDIT.href);
       await expect(credit).toHaveAttribute('rel', 'external');
       await expect(credit.locator('svg')).toHaveAttribute('aria-hidden', 'true');

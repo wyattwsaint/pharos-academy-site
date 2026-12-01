@@ -112,19 +112,15 @@ const addressLines = details.address.split('\n').filter(Boolean);
     {/*
       The bottom bar (#332): copyright left, the builder's credit right, one
       row; on a phone the credit wraps under the copyright. The wordmark is
-      decorative, so the link is named by `aria-label` ("Website by MWA
-      Forge"), not by its flex children's text, which need not join with a
-      space.
+      decorative, so the name is spoken from an `sr-only` span. Its leading
+      space is inside the span's text, so the link reads `FOOTER_CREDIT.label`
+      ("Website by MWA Forge") without relying on the flex children to join
+      with a space.
     */}
     <div class="site-footer-bar mt-9 text-sm">
       <p class="site-footer-copyright">© {year} {SCHOOL_NAME}</p>
-      <a
-        class="site-footer-credit"
-        href={FOOTER_CREDIT.href}
-        rel="external"
-        aria-label={`${FOOTER_CREDIT.lead} ${FOOTER_CREDIT.name}`}
-      >
-        <span>{FOOTER_CREDIT.lead}</span>
+      <a class="site-footer-credit" href={FOOTER_CREDIT.href} rel="external">
+        <span>{FOOTER_CREDIT.lead}</span><span class="sr-only">{` ${FOOTER_CREDIT.name}`}</span>
         <MwaForgeWordmark />
       </a>
     </div>

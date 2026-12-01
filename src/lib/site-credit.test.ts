@@ -15,4 +15,9 @@ describe('the footer credit', () => {
   it('is named for MWA Forge, beginning with the visible "Website by"', () => {
     expect(`${FOOTER_CREDIT.lead} ${FOOTER_CREDIT.name}`).toBe('Website by MWA Forge');
   });
+
+  it('carries the whole name as `label`, the visible lead then the spoken name', () => {
+    expect(FOOTER_CREDIT.label).toBe('Website by MWA Forge');
+    expect(FOOTER_CREDIT.label).toBe(`${FOOTER_CREDIT.lead} ${FOOTER_CREDIT.name}`);
+  });
 });
