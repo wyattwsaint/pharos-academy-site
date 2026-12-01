@@ -512,7 +512,27 @@ test.describe('the page', () => {
     // #9's resolution, with its items 2 and 3 merged into the one timetable
     // section that variant E arrived at — real classes with real ages and
     // prices *is* "what a week looks like".
-    expect(order).toEqual(['hero', 'week', 'teachers', 'costs', 'faith', 'inquiry']);
+    // `spring` (#328) is there because the migrations tick the spring classes.
+    expect(order).toEqual(['hero', 'spring', 'week', 'teachers', 'costs', 'faith', 'inquiry']);
+  });
+
+  test('shows the classes new this spring as cards, each opening its own page (#328)', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const spring = page.locator('[data-section="spring"]');
+    await expect(spring.getByRole('heading', { name: 'New this spring' })).toBeVisible();
+    const hrefs = await spring
+      .getByRole('link')
+      .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
+    expect(hrefs.sort()).toEqual(
+      [
+        '/classes/drawing-and-painting-grades-5-8',
+        '/classes/insect-explorers',
+        '/classes/pilgrims-progress-for-kids',
+        '/classes/what-is-a-community',
+      ].sort(),
+    );
   });
 
   test('carries no announcements section, with an announcement live on the site', async ({

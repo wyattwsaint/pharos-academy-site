@@ -40,7 +40,11 @@ const { course, idPrefix, rates } = Astro.props;
 const panelId = `${idPrefix}-${course.slug}`;
 ---
 
-<div class="classcard" data-disclosure-cell data-course={course.slug}>
+<div
+  class:list={['classcard', course.highlighted && 'is-highlighted']}
+  data-disclosure-cell
+  data-course={course.slug}
+>
   <button
     class="classcard-trigger"
     type="button"
@@ -48,6 +52,19 @@ const panelId = `${idPrefix}-${course.slug}`;
     aria-expanded="false"
     aria-controls={panelId}
   >
+    {
+      /*
+        #328. Words, not a colour: the badge says what it means. One state
+        today; #330's "Back next year" is a second `classbadge-*` beside it.
+      */
+    }
+    {
+      course.highlighted && (
+        <span class="classbadge classbadge-new" data-badge="new">
+          <span aria-hidden="true">✦</span> New this spring
+        </span>
+      )
+    }
     <span class="title">{course.title}</span>
     <span class="when">{course.days.join(' & ')} · {timeLabel(course.start, course.end)}</span>
     <span class="meta">{ageLine(course)} · {priceSummary(course, rates)}</span>

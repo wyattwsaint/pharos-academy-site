@@ -1,0 +1,49 @@
+---
+import Ornament from '../Ornament.astro';
+import { ageLine } from '../../lib/courses/ages.js';
+import type { Course } from '../../lib/courses/course.js';
+import { highlightedCourses } from '../../lib/courses/highlights.js';
+import { timeLabel } from '../../lib/courses/schedule.js';
+import { classPath } from '../../lib/courses/views.js';
+
+/**
+ * The classes new this spring, as cards that each open the class's own page
+ * (#328, pick A).
+ *
+ * Read from the flag the office ticks in Admin › Courses, so a visitor who
+ * never opens /classes still learns they exist. Nothing ticked, nothing here:
+ * no empty band and no heading on its own.
+ */
+interface Props {
+  courses: readonly Course[];
+}
+
+const highlighted = highlightedCourses(Astro.props.courses);
+---
+
+{
+  highlighted.length > 0 && (
+    <section class="band" id="spring" data-section="spring">
+      <div class="wide">
+        <h2>New this spring</h2>
+        <ul class="springcards">
+          {highlighted.map((course) => (
+            <li>
+              <a class="springcard" href={classPath(course.slug)}>
+                <span class="classbadge classbadge-new">
+                  <span aria-hidden="true">✦</span> New this spring
+                </span>
+                <strong>{course.title}</strong>
+                <span class="springcard-meta">
+                  {course.days.join(' & ')} · {timeLabel(course.start, course.end)} ·{' '}
+                  {ageLine(course)}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+{highlighted.length > 0 && <Ornament />}

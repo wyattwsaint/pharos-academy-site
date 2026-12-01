@@ -210,6 +210,43 @@ test.describe('the age axis', () => {
   });
 });
 
+/** The four the migrations tick "New this spring" (#328). */
+const SPRING = [
+  'drawing-and-painting-grades-5-8',
+  'pilgrims-progress-for-kids',
+  'insect-explorers',
+  'what-is-a-community',
+];
+
+test.describe('the classes new this spring (#328)', () => {
+  test('are listed in a box at the top, each linking to its own page', async ({ page }) => {
+    await page.goto('/classes');
+    const box = page.getByTestId('spring-box');
+    await expect(box.getByRole('heading', { name: 'New this spring' })).toBeVisible();
+    const hrefs = await box
+      .getByRole('link')
+      .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
+    expect(hrefs.sort()).toEqual(SPRING.map((slug) => `/classes/${slug}`).sort());
+  });
+
+  test('carry a worded badge in every band they appear in, and no other card does', async ({
+    page,
+  }) => {
+    await page.goto('/classes');
+    const rows = await page.locator('.classcard[data-course]').evaluateAll((nodes) =>
+      nodes.map((node) => ({
+        slug: node.getAttribute('data-course') ?? '',
+        badge: node.querySelector('[data-badge="new"]')?.textContent?.trim() ?? null,
+      })),
+    );
+    for (const row of rows) {
+      if (SPRING.includes(row.slug)) expect(row.badge, row.slug).toContain('New this spring');
+      else expect(row.badge, row.slug).toBeNull();
+    }
+    for (const slug of SPRING) expect(rows.some((row) => row.slug === slug), slug).toBe(true);
+  });
+});
+
 test.describe('a class description', () => {
   test('opens on hover, sticks on click, and closes on Escape', async ({ page }) => {
     // The same contract as the H.O.P.E. cards, because it is the same element
