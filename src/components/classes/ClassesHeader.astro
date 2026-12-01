@@ -1,5 +1,6 @@
 ---
 import { CLASS_VIEWS, type ClassView } from '../../lib/courses/views.js';
+import { TUTORING_PATH } from '../../lib/tutoring/tutoring.js';
 
 /**
  * The head of every catalogue surface: one h1, one lede, and the switcher
@@ -38,5 +39,24 @@ const { current, heading, lede } = Astro.props;
         ))
       }
     </nav>
+
+    {/* Tutoring is not a course (#331), so it is a way out of the list rather than a row in it. */}
+    <p class="tutoring-entry" data-tutoring-entry>
+      Also offered: <a href={TUTORING_PATH}>private Language Arts tutoring</a> for middle and high
+      school students.
+    </p>
   </div>
 </section>
+
+<style>
+  .tutoring-entry {
+    margin: 18px 0 0;
+    font-size: 15.5px;
+    color: var(--color-ink-2);
+  }
+  .tutoring-entry a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+</style>

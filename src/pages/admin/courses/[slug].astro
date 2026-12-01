@@ -51,6 +51,7 @@ import { getDb } from '../../../lib/db/client.js';
 import { getMoneySettings } from '../../../lib/money/store.js';
 import { slugify } from '../../../lib/people/person.js';
 import { listEveryPerson } from '../../../lib/people/store.js';
+import { TUTORING_SLUG } from '../../../lib/tutoring/tutoring.js';
 
 /**
  * One course, added or edited (#24).
@@ -501,16 +502,21 @@ const FIELDS: {
  * The address of a course just added.
  *
  * Derived from the title rather than typed, because a slug is a URL and nobody
- * should have to think about URLs to add a class. Two titles are refused rather
+ * should have to think about URLs to add a class. Three titles are refused rather
  * than stored: one that slugifies to nothing, which has no page to be reached
- * at, and one that slugifies to `new`, which would be permanently hidden behind
- * this screen's own address.
+ * at, one that slugifies to `new`, which would be permanently hidden behind
+ * this screen's own address, and one that slugifies to `tutoring`, whose public
+ * page the static tutoring page (#331) would hide.
  */
 function slugFor(title: string): string {
   const slug = slugify(title);
   if (!slug) throw new Error('that title has no letters or numbers in it.');
   if (slug === NEW) {
     throw new Error('“New” is the address of this form — give the class a fuller title.');
+  }
+  // The tutoring page is served at /classes/tutoring (#331) and would hide this class's page.
+  if (slug === TUTORING_SLUG) {
+    throw new Error('“Tutoring” is the address of the tutoring page — give the class a fuller title.');
   }
   return slug;
 }
