@@ -129,8 +129,9 @@ const jsonLd = retired
       <p class="label">
         <a href={CLASS_VIEWS[0]?.path}>Classes</a> · {course.stages.join(' · ')}
       </p>
-      {closed && <div class="mt-4"><ClassBadge state="closed" /></div>}
       <h1 class="mt-4">{course.title}</h1>
+      {/* After the h1, so a screen reader meets the class before its badge. */}
+      {closed && <div class="mt-4"><ClassBadge state="closed" /></div>}
       <p class="sub mt-5">
         {course.days.join(' and ')} · {timeLabel(course.start, course.end)} · {ageLine(course)}
       </p>

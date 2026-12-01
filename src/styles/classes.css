@@ -430,7 +430,10 @@
   margin: 4px 0 0;
 }
 
-.classcard.is-closed {
+/* Resting only: an opened closed card takes the open card's cream like any
+   other, so the open state is never lost to the closed one. No token matches
+   this shade; cream is the open state's, so it cannot be reused here. */
+.classcard.is-closed:not([data-open]) {
   background: #f7f3ea;
 }
 
