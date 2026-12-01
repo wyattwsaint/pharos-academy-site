@@ -1,0 +1,59 @@
+---
+/**
+ * PROTOTYPE (#331) variant C — a short strip at the top of /classes, above the
+ * age bands, with the call button in it.
+ */
+import CallToArrange from './CallToArrange.astro';
+
+interface Props {
+  phone: string;
+}
+
+const { phone } = Astro.props;
+---
+
+<section class="tut-c" id="tutoring" aria-labelledby="tutoring-heading" data-section="tutoring">
+  <div class="wide"><div class="tut-c-row">
+    <div>
+      <h2 id="tutoring-heading">Private Language Arts tutoring</h2>
+      <p>
+        For middle and high school students, with an experienced English teacher: writing,
+        speech, literature or grammar. Separate from the classes below.
+      </p>
+    </div>
+    <CallToArrange phone={phone} inquiry={false} />
+    </div>
+  </div>
+</section>
+
+<style>
+  .tut-c {
+    background: var(--color-cream);
+    border-bottom: 1px solid var(--color-rule);
+    padding: 26px 0;
+  }
+  .tut-c-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px 40px;
+    border-left: 3px solid var(--color-gold-orn);
+    padding-left: 20px;
+  }
+  .tut-c h2 {
+    font-size: 24px;
+    margin: 0 0 6px;
+  }
+  .tut-c p {
+    margin: 0;
+    font-size: 16px;
+    color: var(--color-ink-2);
+    max-width: 58ch;
+  }
+  @media (max-width: 760px) {
+    .tut-c-row {
+      flex-direction: column;
+      align-items: stretch;
+    }
+  }
+</style>

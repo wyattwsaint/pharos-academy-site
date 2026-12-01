@@ -1,7 +1,10 @@
 ---
 import ClassCard from '../../components/classes/ClassCard.astro';
 import ClassesHeader from '../../components/classes/ClassesHeader.astro';
+import TutoringSection from '../../components/tutoring/TutoringSection.astro';
+import TutoringStrip from '../../components/tutoring/TutoringStrip.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { protoVariant } from '../../lib/prototype-tutoring.js';
 import { getSchoolDetails } from '../../lib/admin/school-details.js';
 import { ageLine, coursesByBand, hasNumericAges } from '../../lib/courses/ages.js';
 import { listCourses } from '../../lib/courses/store.js';
@@ -43,6 +46,8 @@ const courses = await listCourses(db);
 // its own copy of the school’s hourly rate (#29 AC 1).
 const { rates } = await getMoneySettings(db);
 const bands = coursesByBand(courses);
+// PROTOTYPE (#331): where the tutoring offer sits. A is its own page.
+const proto = protoVariant(Astro.url);
 
 /*
  * The classes this page lists, as a list of their own pages (#151).
@@ -71,6 +76,8 @@ const jsonLd = [
     heading="Our Classes, by the Age They Are Written For"
     lede="Ages first, because that is how the school writes them — the grade equivalents on each class are approximations. A class appears under every age it is open to."
   />
+
+  {proto === 'c' && <TutoringStrip phone={details.phone} />}
 
   <section class="band" data-section="by-age">
     <div class="wide">
@@ -117,6 +124,8 @@ const jsonLd = [
       </p>
     </div>
   </section>
+
+  {proto === 'b' && <TutoringSection phone={details.phone} />}
 </BaseLayout>
 
 <script>

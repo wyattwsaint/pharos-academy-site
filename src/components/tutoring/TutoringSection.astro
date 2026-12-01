@@ -1,0 +1,71 @@
+---
+/**
+ * PROTOTYPE (#331) variant B — the offer as the last section of /classes.
+ */
+import { TUTORING_AREAS } from '../../lib/prototype-tutoring.js';
+import CallToArrange from './CallToArrange.astro';
+
+interface Props {
+  phone: string;
+}
+
+const { phone } = Astro.props;
+---
+
+<section class="band band-dark" id="tutoring" data-section="tutoring">
+  <div class="wide tut-b">
+    <div>
+      <p class="label">Also offered</p>
+      <h2 class="mt-4">Private Language Arts Tutoring</h2>
+      <p class="mt-5">
+        An experienced English teacher offers private tutoring for middle and high school
+        students, in any area of Language Arts.
+      </p>
+      <ul class="tut-b-areas" aria-label="Areas">
+        {TUTORING_AREAS.map((area) => <li>{area}</li>)}
+      </ul>
+    </div>
+    <div class="tut-b-call">
+      <h3>Call to arrange</h3>
+      <p class="mt-3">Tutoring is set up with the office. It is separate from the classes above.</p>
+      <div class="mt-6">
+        <CallToArrange phone={phone} onDark />
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .tut-b {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: clamp(28px, 5vw, 72px);
+    align-items: end;
+  }
+  .tut-b-areas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    list-style: none;
+    padding: 0;
+    margin: 26px 0 0;
+  }
+  .tut-b-areas li {
+    border: 1px solid rgb(255 255 255 / 0.35);
+    padding: 6px 14px;
+    font-size: 15px;
+    color: #fff;
+  }
+  .tut-b-call {
+    border-top: 1px solid var(--color-gold-orn);
+    padding-top: 22px;
+  }
+  .tut-b-call h3 {
+    font-size: 28px;
+  }
+  @media (max-width: 760px) {
+    .tut-b {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

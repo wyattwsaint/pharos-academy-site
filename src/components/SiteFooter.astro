@@ -8,6 +8,7 @@ import { copyrightYear, telHref } from '../lib/admin/school-details.js';
 import { INQUIRY_HREF } from '../lib/home/sections.js';
 import { NON_DISCRIMINATION_NOTICE, SCHOOL_NAME } from '../lib/site.js';
 import { POLICIES_PATH } from '../lib/policies/views.js';
+import { TUTORING_PATH, protoVariant } from '../lib/prototype-tutoring.js';
 
 /**
  * The public footer: the school's own details, straight out of the one row
@@ -42,6 +43,9 @@ const { details } = Astro.props;
 // site ends up reading "© 2025" in August 2026, which this one does today.
 const year = copyrightYear();
 
+// PROTOTYPE (#331) variant A: the footer links the tutoring page.
+const protoA = protoVariant(Astro.url) === 'a';
+
 const addressLines = details.address.split('\n').filter(Boolean);
 ---
 
@@ -70,6 +74,7 @@ const addressLines = details.address.split('\n').filter(Boolean);
       <div>
         <b>More</b>
         <a href={INQUIRY_HREF}>Ask us about Pharos</a><br />
+        {protoA && <><a href={`${TUTORING_PATH}?variant=a`}>Language Arts tutoring</a><br /></>}
         <a href={BELIEFS_PATH}>Statement of Faith</a><br />
         <a href={POLICIES_PATH}>Policies</a><br />
         <a href={SUPPORT_PATH}>Give and Volunteer</a><br />

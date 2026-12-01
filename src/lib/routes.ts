@@ -9,6 +9,7 @@ import { INQUIRY_PATH } from './inquiry/inquiry.js';
 import { STAFF_PATH } from './people/views.js';
 import { POLICIES_PATH } from './policies/views.js';
 import { TEACH_PATH } from './teach/teach.js';
+import { TUTORING_PATH } from './prototype-tutoring.js';
 
 /**
  * The enumerated public route list.
@@ -192,6 +193,8 @@ function publicRoutes(classSlugs: readonly string[]): PublicRoute[] {
      * is read from the school details row and a changed address has to reach it.
      */
     { path: TEACH_PATH, priority: 0.3, changefreq: 'yearly' },
+    // PROTOTYPE (#331) variant A: the tutoring page.
+    { path: TUTORING_PATH, priority: 0.4, changefreq: 'yearly' },
     /*
      * The Statement of Faith (#30).
      *
