@@ -102,11 +102,15 @@ reads (`getDb` in [`src/lib/db/client.ts`](src/lib/db/client.ts)).
 - **Production only** (`VERCEL_ENV=production`). Preview deployments and a local
   `astro dev` reach the same Neon endpoint, so migrating there would put an unreviewed
   branch's schema on the school's live data. They never migrate; `npm run db:migrate` is
-  still the by-hand path, unchanged.
+  still the by-hand path, unchanged. **So a Preview of a migration-bearing branch reads
+  unmigrated production Neon until the merge** — its store pages may 500, or ISR-cache a
+  truncated page. And production needs `VERCEL_ENV` at runtime: absent, the bootstrap is
+  skipped with only an info log.
 - **One run per process, not per deployment.** Concurrent cold requests in one process
   await one shared run. Cold lambdas in separate processes can run the same pending
-  migration at once — there is no cross-process lock over Neon's HTTP driver — which is
-  safe because every statement is idempotent.
+  migration at once — there is no cross-process lock over Neon's HTTP driver — and the
+  migrations that check-then-act (a guarded insert, a conditional update) can race. One
+  request may then fail; the next retries against the migrated schema and heals.
 - **Up to date costs a check:** the `_migrations` create-if-not-exists and the applied-ids
   query, no migration statement.
 - **A failing migration fails the request**, instead of rendering — and ISR-caching — a

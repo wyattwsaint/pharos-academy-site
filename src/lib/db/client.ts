@@ -38,6 +38,8 @@ export type Db = NeonHttpDatabase<typeof schema>;
  * (#47). A failure rejects, so the request that needed the store fails loudly
  * instead of rendering a page against a half-built schema.
  */
+// Wrapped, not `once(open)`: `open` takes an optional Neon connector (a test
+// seam), and passing it bare would invite an argument through that parameter.
 export const getDb: () => Promise<Db> = once(() => open());
 
 /**
@@ -51,9 +53,11 @@ export const getDb: () => Promise<Db> = once(() => open());
  * request until it is fixed.
  *
  * Per process, not per deployment: cold lambdas in separate processes can run
- * the same pending migration at the same moment. There is no cross-process
- * lock over Neon's HTTP driver; what makes that safe is that every statement
- * is idempotent and the applied-ids insert ignores a conflict.
+ * the same pending migration at the same moment, and there is no cross-process
+ * lock over Neon's HTTP driver. Some migrations check-then-act (a guarded
+ * insert, a conditional update), so two racing processes can collide: one
+ * request may fail, and the next retries against the now-migrated schema and
+ * heals. The applied-ids insert itself ignores a conflict.
  */
 export function once<T>(start: () => Promise<T>): () => Promise<T> {
   let pending: Promise<T> | undefined;

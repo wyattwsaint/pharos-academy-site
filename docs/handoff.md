@@ -30,10 +30,13 @@ build never touches Neon, so the production server does it: the first request in
 that needs the store applies any pending migration before it reads, concurrent requests in
 that process wait for the one run, and a failure fails the request — retried and logged on
 every request until fixed — rather than rendering a half-built page. Separate cold
-processes may run the same migration at once; the statements are idempotent, so that is
-safe. **Preview deployments and local `astro dev` never migrate**: they reach the same Neon
-endpoint, and an unreviewed branch's migration would land on live data. `npm run db:migrate`
-still works by hand. A migration whose rows carry a file — the policies do — still needs
+processes may run the same migration at once and race on the migrations that
+check-then-act; one request may fail, and the next retries and heals. **Preview deployments
+and local `astro dev` never migrate**: they reach the same Neon endpoint, and an unreviewed
+branch's migration would land on live data. So a Preview of a migration-bearing branch reads
+unmigrated production Neon until the merge, and its store pages may 500 or ISR-cache a
+truncated page. Production needs `VERCEL_ENV` at runtime; absent, the bootstrap is skipped
+with only an info log. `npm run db:migrate` still works by hand. A migration whose rows carry a file — the policies do — still needs
 `npm run db:seed` after it lands. `SKIP_RUNTIME_MIGRATIONS` turns the automatic step off.
 README has the long version.
 

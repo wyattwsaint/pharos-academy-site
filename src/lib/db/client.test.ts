@@ -85,10 +85,12 @@ describe('migrating on first use (#47)', { timeout: 30_000 }, () => {
     vi.stubEnv('SKIP_RUNTIME_MIGRATIONS', '');
     vi.stubEnv('E2E_ADMIN_USERNAME', '');
     vi.stubEnv('E2E_ADMIN_PASSWORD', '');
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
     try {
       expect(await open(() => raw)).toBe(raw);
       expect(appliedOnce(sent)).toEqual(firstStatements.map(() => 1));
     } finally {
+      info.mockRestore();
       vi.unstubAllEnvs();
     }
   });
