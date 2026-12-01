@@ -399,8 +399,9 @@
 }
 
 /* ---------- highlighted classes (#328) ----------
-   The badge carries words, so the mark is never colour alone. `classbadge-new`
-   is the one state today; #330's second state sits beside it. */
+   The badge carries words, so the mark is never colour alone. Two states:
+   `classbadge-new` (#328) and `classbadge-closed`, a class closed for this
+   year (#330). */
 
 .classbadge {
   display: inline-flex;
@@ -416,6 +417,20 @@
 .classbadge-new {
   background: var(--color-navy);
   color: #fff;
+}
+
+.classbadge-closed {
+  background: transparent;
+  color: var(--color-ink-2);
+  border: 1px dashed var(--color-ink-2);
+}
+
+.classcard.is-closed {
+  background: #f7f3ea;
+}
+
+.classcard.is-closed .title {
+  color: var(--color-ink-2);
 }
 
 .classcard.is-highlighted {

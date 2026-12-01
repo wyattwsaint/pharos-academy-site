@@ -1,16 +1,27 @@
 ---
 /**
- * The worded mark on a highlighted class (#328): words, not a colour, so the
- * badge says what it means. Term-neutral, because ticking next term's classes
- * needs no code change.
+ * The worded mark on a class: words, not a colour, so the badge says what it
+ * means. `new` is a highlighted class (#328), term-neutral because ticking next
+ * term's classes needs no code change. `closed` is a class the office has
+ * closed for this year (#330): still listed, and coming back.
  */
 interface Props {
-  state: 'new';
+  state: 'new' | 'closed';
 }
 
 const { state } = Astro.props;
 ---
 
 <span class={`classbadge classbadge-${state}`} data-badge={state}>
-  <span aria-hidden="true">✦</span> New this term
+  {
+    state === 'new' ? (
+      <>
+        <span aria-hidden="true">✦</span> New this term
+      </>
+    ) : (
+      <>
+        <span aria-hidden="true">↻</span> Back next year
+      </>
+    )
+  }
 </span>

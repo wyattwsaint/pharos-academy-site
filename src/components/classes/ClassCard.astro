@@ -42,14 +42,18 @@ const panelId = `${idPrefix}-${course.slug}`;
 ---
 
 <div
-  class:list={['classcard', course.highlighted && 'is-highlighted']}
+  class:list={[
+    'classcard',
+    course.closed ? 'is-closed' : course.highlighted && 'is-highlighted',
+  ]}
   data-disclosure-cell
   data-course={course.slug}
 >
   {
-    /* #328. Outside the trigger, so the button's accessible name stays the class. */
+    /* #328, #330. Outside the trigger, so the button's accessible name stays
+       the class. A closed class is not "new this term", whatever its tick. */
   }
-  {course.highlighted && <ClassBadge state="new" />}
+  {course.closed ? <ClassBadge state="closed" /> : course.highlighted && <ClassBadge state="new" />}
   <button
     class="classcard-trigger"
     type="button"
@@ -66,6 +70,11 @@ const panelId = `${idPrefix}-${course.slug}`;
 
   <div class="classcard-panel" id={panelId} data-disclosure-panel>
     <p>{course.description}</p>
+    {
+      course.closed && (
+        <p>We are not taking new students for this class this year. We plan to offer it again.</p>
+      )
+    }
     <a class="classcard-more" href={classPath(course.slug)}>
       Everything about {course.title}
     </a>
