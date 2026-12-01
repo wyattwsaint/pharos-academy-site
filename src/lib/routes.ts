@@ -9,6 +9,7 @@ import { INQUIRY_PATH } from './inquiry/inquiry.js';
 import { STAFF_PATH } from './people/views.js';
 import { POLICIES_PATH } from './policies/views.js';
 import { TEACH_PATH } from './teach/teach.js';
+import { TUTORING_PATH } from './tutoring/tutoring.js';
 
 /**
  * The enumerated public route list.
@@ -192,6 +193,14 @@ function publicRoutes(classSlugs: readonly string[]): PublicRoute[] {
      * is read from the school details row and a changed address has to reach it.
      */
     { path: TEACH_PATH, priority: 0.3, changefreq: 'yearly' },
+    /*
+     * Language Arts tutoring (#331).
+     *
+     * Not a course, so not one of the class routes above, but a page families
+     * search for. Enumerated so the sitemap and `llms.txt` carry it, and so the
+     * phone on it, read from the school details row, reaches it on a republish.
+     */
+    { path: TUTORING_PATH, priority: 0.5, changefreq: 'yearly' },
     /*
      * The Statement of Faith (#30).
      *
