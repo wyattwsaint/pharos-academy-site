@@ -178,6 +178,9 @@ const offerings = openOfferingsOf(courses);
 // Every published offering, closed ones too, so the parser can tell a class
 // the family should hear is closed from a key nobody has heard of.
 const published = offeringsOf(courses);
+// Named under the picker (#330, pick A), so a family looking for one of them
+// learns it is coming back rather than that it was never offered.
+const closedCourses = courses.filter((course) => course.closed);
 
 /*
  * The year the clash rule measures against.
@@ -1351,6 +1354,19 @@ const description =
                         </li>
                       ))}
                     </ul>
+                  )}
+                  {/* #330, pick A. Plain text, nothing to tick, scripting on or off. */}
+                  {closedCourses.length > 0 && (
+                    <div class="closed-courses" data-closed-courses>
+                      <p>
+                        <span aria-hidden="true">↻</span> Back next year, not open this year:
+                      </p>
+                      <ul>
+                        {closedCourses.map((course) => (
+                          <li>{course.title}</li>
+                        ))}
+                      </ul>
+                    </div>
                   )}
                 </fieldset>
 
@@ -2583,6 +2599,23 @@ const description =
     margin-top: 0.2rem;
     font-size: 0.92em;
     color: var(--color-gold-ink);
+  }
+
+  /* #330, pick A. The classes closed for this year, under the boxes. */
+  .closed-courses {
+    margin-top: 14px;
+    font-size: 13.5px;
+    color: var(--color-ink-2);
+  }
+
+  .closed-courses ul {
+    list-style: none;
+    padding: 0;
+    margin: 6px 0 0;
+  }
+
+  .closed-courses li {
+    padding: 2px 0;
   }
 
   .hint {
