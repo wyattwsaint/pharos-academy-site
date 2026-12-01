@@ -176,6 +176,14 @@ export type Course = {
    * applying needs to hear who settles the figure; null renders nothing.
    */
   applicationNote: string | null;
+  /**
+   * Whether the office has closed this class for this year (#330). A closed
+   * class stays on every public listing, marked as coming back, and the
+   * application offers none of its units. A plain on/off the office clears when
+   * the class reopens — not tied to the school year, never reopened by itself,
+   * and not `retiredAt` (a retired class leaves the public pages entirely).
+   */
+  closed: boolean;
   /** The stamp: who saved this course last, and when. Null for the seeded rows. */
   lastEditedBy: string | null;
   lastEditedAt: Date | null;

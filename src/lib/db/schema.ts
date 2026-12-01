@@ -283,6 +283,11 @@ export const courses = pgTable('courses', {
    */
   enrolmentNote: text('enrolment_note'),
   applicationNote: text('application_note'),
+  /**
+   * Closed for this year (#330): still listed, marked as coming back, and not
+   * offered on the application. Set and cleared by the office; false otherwise.
+   */
+  closed: boolean('closed').notNull().default(false),
   /** The stamp: who saved this course last, and when. Overwritten, never appended. */
   lastEditedBy: text('last_edited_by'),
   lastEditedAt: timestamp('last_edited_at', { withTimezone: true }),

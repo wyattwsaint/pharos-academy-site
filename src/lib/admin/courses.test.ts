@@ -91,6 +91,7 @@ describe('the course form', () => {
       highlighted: false,
       enrolmentNote: null,
       applicationNote: null,
+      closed: false,
     });
   });
 
@@ -128,6 +129,14 @@ describe('the course form', () => {
     expect(fieldsOf(course).highlighted).toBe(true);
     expect(fieldsOf({ ...course, highlighted: false }).highlighted).toBe(false);
     expect(emptyFields().highlighted).toBe(false);
+  });
+
+  it('closes a class only when the box is ticked, and shows it ticked (#330)', () => {
+    expect(parseCourse(postedCourse({ closed: 'on' }), CONTEXT).edit.closed).toBe(true);
+    expect(parseCourse(postedCourse(), CONTEXT).edit.closed).toBe(false);
+    expect(fieldsOf({ ...CATALOGUE[0]!, closed: true }).closed).toBe(true);
+    expect(fieldsOf(CATALOGUE[0]!).closed).toBe(false);
+    expect(emptyFields().closed).toBe(false);
   });
 
   it('collects every complaint of an empty form at once', () => {

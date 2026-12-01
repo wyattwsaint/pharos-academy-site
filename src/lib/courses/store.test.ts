@@ -231,6 +231,20 @@ describe('editing a course', () => {
     expect((await getCourse(db, 'winter-birds'))?.highlighted).toBe(false);
   });
 
+  it('keeps a class closed until the office reopens it, and none starts closed (#330)', async () => {
+    const before = (await getCourse(db, 'backyard-botany'))!;
+    expect(before.closed).toBe(false);
+    expect((await listCourses(db)).every((course) => !course.closed)).toBe(true);
+
+    await saveCourse(db, 'backyard-botany', { ...editOf(before), closed: true }, 'Jill Kilker');
+    const closed = (await listCourses(db)).find((course) => course.slug === 'backyard-botany');
+    // Still listed: closing is not retiring.
+    expect(closed?.closed).toBe(true);
+
+    await saveCourse(db, 'backyard-botany', { ...editOf(closed!), closed: false }, 'Jill Kilker');
+    expect((await getCourse(db, 'backyard-botany'))?.closed).toBe(false);
+  });
+
   it('keeps the enrolment notes the office writes, and reads none back as null (#329)', async () => {
     const before = (await getCourse(db, 'backyard-botany'))!;
     await saveCourse(

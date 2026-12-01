@@ -64,6 +64,8 @@ export type CourseFields = {
   /** The enrolment notes (#329): typed by the office, blank meaning none. */
   enrolmentNote: string;
   applicationNote: string;
+  /** The "Closed for this year" box (#330): ticked or not, never typed. */
+  closed: boolean;
 };
 
 export type CourseErrors = Partial<Record<keyof CourseFields, string>>;
@@ -170,6 +172,7 @@ export const LABELS: Record<keyof CourseFields, string> = {
   highlighted: 'New this term',
   enrolmentNote: 'Enrollment note',
   applicationNote: 'Application note',
+  closed: 'Closed for this year',
 };
 
 /**
@@ -296,6 +299,7 @@ export function emptyFields(): CourseFields {
     highlighted: false,
     enrolmentNote: '',
     applicationNote: '',
+    closed: false,
   };
 }
 
@@ -330,6 +334,7 @@ export function fieldsOf(course: Course): CourseFields {
     highlighted: course.highlighted,
     enrolmentNote: course.enrolmentNote ?? '',
     applicationNote: course.applicationNote ?? '',
+    closed: course.closed,
   };
 }
 
@@ -363,6 +368,7 @@ export function parseCourse(form: FormData, context: CourseContext): ParsedCours
     highlighted: form.has('highlighted'),
     enrolmentNote: text(form, 'enrolmentNote'),
     applicationNote: text(form, 'applicationNote'),
+    closed: form.has('closed'),
   };
 
   const errors: CourseErrors = {};
@@ -502,6 +508,7 @@ export function parseCourse(form: FormData, context: CourseContext): ParsedCours
     highlighted: values.highlighted,
     enrolmentNote: optional(values.enrolmentNote),
     applicationNote: optional(values.applicationNote),
+    closed: values.closed,
   };
 
   return { values, fields, edit, errors };

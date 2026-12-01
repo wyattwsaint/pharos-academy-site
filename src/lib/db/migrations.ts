@@ -1234,6 +1234,18 @@ export const MIGRATIONS: readonly Migration[] = [
        where slug = ${literal(LETTER_OF_THE_WEEK_NOTES.slug)}`,
     ],
   },
+  {
+    /**
+     * #330: the office can mark a class closed for this year. It stays listed
+     * everywhere, marked as coming back, and the application offers none of
+     * its units. A boolean, default false, so every existing row stays open;
+     * the office closes classes itself after deploy, so there is no data step.
+     */
+    id: '0036-a-course-can-be-closed-for-the-year',
+    statements: [
+      `alter table courses add column if not exists closed boolean not null default false`,
+    ],
+  },
 ];
 
 /**

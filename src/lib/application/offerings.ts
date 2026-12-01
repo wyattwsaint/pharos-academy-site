@@ -64,6 +64,18 @@ export function offeringsOf(courses: readonly Course[]): Offering[] {
   );
 }
 
+/**
+ * The offerings a family can choose on the application (#330): every unit of
+ * every course except one the office has marked closed for this year.
+ *
+ * Beside `offeringsOf` rather than inside it, because the office's pages
+ * (Admin › Applications, the class tally) still resolve every course — an
+ * application sent before a class closed names it, and must still read.
+ */
+export function openOfferingsOf(courses: readonly Course[]): Offering[] {
+  return offeringsOf(courses.filter((course) => !course.closed));
+}
+
 /** Year, then the two semesters in calendar order, then blocks. */
 const UNIT_ORDER: readonly EnrolmentUnit[] = ['year', 'fall', 'spring', 'block'];
 

@@ -796,6 +796,20 @@ function warningLine(warning: ClashWarning): string {
 
     {
       /*
+        #330. Ticked, the class stays listed everywhere with a "Back next year"
+        badge, and the application stops offering it. Untick it when the class
+        reopens; nothing reopens it by itself.
+      */
+    }
+    <AdminField name="closed" type="checkbox" label={LABELS.closed} checked={values.closed}>
+      <Fragment slot="hint">
+        Families still see the class, marked as coming back next year, but cannot choose it on the
+        application. Untick this when the class reopens.
+      </Fragment>
+    </AdminField>
+
+    {
+      /*
         The price, and no way to type it. Contact hours × the rate from the
         Money screen, worked out on every save — which is why this is a
         paragraph and not an input.
