@@ -243,6 +243,24 @@ test.describe('saving a class', () => {
     );
   });
 
+  test('keeps a highlighted class highlighted through a save (#328)', async ({ page }) => {
+    /*
+     * The box is only on the form if the form draws it: without it every save
+     * of a spring class would post no `highlighted` and quietly clear it. A
+     * spring class saved untouched, so the public specs' count never moves.
+     */
+    await page.goto('/admin/courses/insect-explorers');
+    const box = page.getByRole('checkbox', { name: 'New this spring' });
+    await expect(box).toBeChecked();
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByTestId('save-banner')).toHaveAttribute('data-ok', 'true');
+
+    await page.goto('/admin/courses/insect-explorers');
+    await expect(box).toBeChecked();
+    await page.goto(`/admin/courses/${SUBJECT.slug}`);
+    await expect(page.getByRole('checkbox', { name: 'New this spring' })).not.toBeChecked();
+  });
+
   test('saves a class with no instructor, and the list says one is wanted', async ({ page }) => {
     /*
      * #257. The save succeeding is the acceptance criterion — before this, a

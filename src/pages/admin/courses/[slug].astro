@@ -770,6 +770,20 @@ function warningLine(warning: ClashWarning): string {
 
     {
       /*
+        #328. Ticked, the class gets a "New this spring" badge, a place in the
+        Classes page's box at the top and a card on the home page. Unticked
+        everywhere, all three disappear.
+      */
+    }
+    <AdminField
+      name="highlighted"
+      type="checkbox"
+      label={LABELS.highlighted}
+      checked={values.highlighted}
+    />
+
+    {
+      /*
         The price, and no way to type it. Contact hours × the rate from the
         Money screen, worked out on every save — which is why this is a
         paragraph and not an input.
