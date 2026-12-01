@@ -148,6 +148,10 @@ test.describe('the timetable', () => {
   test('gives the Wednesday 10:40 slot five electives and calls it nothing', async ({ page }) => {
     // AC 4. Oversubscription by design (CONTEXT.md, "clash") — five electives
     // that run in different parts of the year. Never an error, never a warning.
+    test.skip(
+      !!process.env.PLAYWRIGHT_BASE_URL,
+      'counts the seeded timetable; a deployment shows the live classes',
+    );
     await page.setViewportSize(DESKTOP);
     await page.goto('/classes/by-day');
 
@@ -511,6 +515,10 @@ test.describe('the prices', () => {
     // Priced at the seeded rates, which is what the server's database holds
     // until somebody edits the money settings — the same figures the school
     // publishes today (#29).
+    test.skip(
+      !!process.env.PLAYWRIGHT_BASE_URL,
+      'prices the seeded catalogue; a deployment shows the live prices',
+    );
     await page.goto('/classes');
     for (const course of CATALOGUE) {
       await expect(
