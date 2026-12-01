@@ -47,7 +47,9 @@ const migrationStatements = new Set(MIGRATIONS.flatMap((m) => m.statements));
 const statementsIn = (sent: string[]) => sent.filter((text) => migrationStatements.has(text));
 const firstStatements = MIGRATIONS.map((m) => m.statements[0]!);
 
-describe('migrating on first use (#47)', () => {
+// The 30s the config gives hooks, here given to the tests: migrating a fresh
+// PGlite *is* the behaviour under test, so it happens inside `it`, not a hook.
+describe('migrating on first use (#47)', { timeout: 30_000 }, () => {
   it('applies each migration exactly once when two requests arrive cold together', async () => {
     const { raw, sent } = await unmigratedDatabase();
     const getDb = once(() => bootstrap(raw, {}));
