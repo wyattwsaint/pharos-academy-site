@@ -63,7 +63,7 @@ describe('the seeded catalogue', () => {
         stages: [...course.stages],
         dates: [...course.dates],
         highlighted: SPRING_FOUR.includes(course.slug),
-        ...(course.slug === 'letter-of-the-week' && {
+        ...(course.slug === LETTER_OF_THE_WEEK_NOTES.slug && {
           enrolmentNote: LETTER_OF_THE_WEEK_NOTES.enrolmentNote,
           applicationNote: LETTER_OF_THE_WEEK_NOTES.applicationNote,
         }),

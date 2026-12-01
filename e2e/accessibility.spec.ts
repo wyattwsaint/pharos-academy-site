@@ -174,6 +174,13 @@ const SURFACES: Surface[] = [
     state: 'with its meeting dates open',
     open: openMeetingDates,
   },
+  // #329. The one class with an enrollment note, set inside its Cost row.
+  {
+    name: 'a class page with an enrollment note',
+    path: '/classes/letter-of-the-week',
+    state: 'closed',
+    open: noop,
+  },
   // #26. Eight of the eleven people on it have no bio and no photograph, so
   // this is also where "an absent bio renders correctly" is measured at every
   // width rather than only asserted in one.
