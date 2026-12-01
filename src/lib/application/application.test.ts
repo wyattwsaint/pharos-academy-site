@@ -14,7 +14,9 @@ import {
   familyClashes,
   firstError,
   isFlagged,
+  endedNotice,
   MAX_CHILDREN,
+  offeringPrice,
   parseApplication,
   prefillFrom,
   priceUnit,
@@ -23,8 +25,10 @@ import {
   type ApplicationErrors,
   type ApplicationFields,
 } from "./application.js";
+import type { FrozenCounts } from "../courses/proration.js";
+import { amountOwedForPrices, sumOwed } from "../money/live.js";
 import type { AskableAgreement } from "./agreements.js";
-import { offeringsOf } from "./offerings.js";
+import { findOffering, offeringsOf } from "./offerings.js";
 
 /**
  * #31 AC 1, AC 6, AC 8 and AC 9 — the pure half of the family's application,
@@ -673,6 +677,85 @@ describe("what the family owes (#31 AC 8)", () => {
 
     expect(cost.perChild[1]!.owed.registration).toBe(0);
     expect(cost.perChild[1]!.owed.total).toBe(0);
+  });
+});
+
+/**
+ * #334, ADR-0026: a prorating class owes the meetings remaining, frozen at
+ * submission as counts. Letter of the Week ($420 a year) at 6 of 8 is $315.
+ */
+describe("what a mid-year joiner owes (#334)", () => {
+  const LETTER = "letter-of-the-week:year";
+  const lateJoiner = () => applied({ "child-0-classes": ["algebra-1:year", LETTER] });
+  const frozen: FrozenCounts = { [LETTER]: { remaining: 6, total: 8 } };
+
+  it("prorates the tuition only: the registration fee and the deposits stay whole", () => {
+    const full = applicationCost(lateJoiner(), OFFERINGS, SEEDED_MONEY_SETTINGS).total;
+    const prorated = applicationCost(lateJoiner(), OFFERINGS, SEEDED_MONEY_SETTINGS, frozen).total;
+
+    expect(prorated.tuition).toBe(full.tuition - 420 + 315);
+    expect(prorated.registration).toBe(full.registration);
+    expect(prorated.deposits).toBe(full.deposits);
+    expect(prorated.creditedAgainstTuition).toBe(full.creditedAgainstTuition);
+  });
+
+  it("charges full price for an application with no counts frozen, as every older one has", () => {
+    const owed = applicationCost(lateJoiner(), OFFERINGS, SEEDED_MONEY_SETTINGS).perChild[0]!.owed;
+    const algebra = applicationCost(applied(), OFFERINGS, SEEDED_MONEY_SETTINGS).perChild[0]!.owed;
+    expect(owed.tuition - algebra.tuition).toBe(420);
+  });
+
+  it("keeps the frozen counts after the office switches proration off", () => {
+    // Recomputed later from the course as it is now: no longer prorating. The
+    // counts frozen at submission still decide the price.
+    const switchedOff = offeringsOf(
+      CATALOGUE.map((course) => (course.slug === "letter-of-the-week" ? { ...course, prorate: false } : course)),
+    );
+    const cost = applicationCost(lateJoiner(), switchedOff, SEEDED_MONEY_SETTINGS, frozen);
+    const full = applicationCost(lateJoiner(), switchedOff, SEEDED_MONEY_SETTINGS);
+    expect(full.total.tuition - cost.total.tuition).toBe(105);
+  });
+
+  it("totals the same in the browser as on the server (ADR-0019)", () => {
+    // The browser sums each ticked box's `data-price`, child by child.
+    const values = applied({
+      "child-0-classes": ["algebra-1:year", LETTER],
+      "child-1-name": "Obi",
+      "child-1-age": "5",
+      "child-1-classes": [LETTER],
+    });
+    const browser = sumOwed(
+      values.children.map((child) =>
+        amountOwedForPrices(
+          child.offeringKeys.map((key) =>
+            offeringPrice(findOffering(OFFERINGS, key)!, SEEDED_MONEY_SETTINGS, frozen[key]),
+          ),
+          SEEDED_MONEY_SETTINGS,
+        ),
+      ),
+    );
+    expect(applicationCost(values, OFFERINGS, SEEDED_MONEY_SETTINGS, frozen).total).toEqual(browser);
+  });
+
+  it("records the server's own counts for the classes chosen, and refuses a class with no meetings left", () => {
+    // Counted by the server on the day of the POST, whatever the browser sent.
+    const today = {
+      [LETTER]: { remaining: 6, total: 8 },
+      "tiny-tots:year": { remaining: 3, total: 8 },
+    };
+    const kept = parseApplication(goodForm({ "child-0-classes": ["algebra-1:year", LETTER] }), OFFERINGS, [], today);
+    expect(kept.meetingCounts).toEqual({ [LETTER]: { remaining: 6, total: 8 } });
+    expect(kept.errors.classes).toBeUndefined();
+
+    const over = parseApplication(
+      goodForm({ "child-0-classes": ["algebra-1:year", LETTER] }),
+      OFFERINGS,
+      [],
+      { [LETTER]: { remaining: 0, total: 8 } },
+    );
+    expect(over.values.children[0]!.offeringKeys).toEqual(["algebra-1:year"]);
+    expect(over.meetingCounts).toEqual({});
+    expect(over.errors.classes).toBe(endedNotice(["Letter of the Week"]));
   });
 });
 

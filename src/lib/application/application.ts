@@ -62,19 +62,24 @@ import {
   type ApplicationFields,
   type FaithAnswers,
 } from "./validation.js";
-import { sumOwed } from "../money/live.js";
+import { amountOwedForPrices, sumOwed } from "../money/live.js";
 import {
-  amountOwed,
   unitPrice,
   type AmountOwed,
   type Selection,
 } from "../money/owed.js";
 import type { MoneySettings } from "../money/settings.js";
 import type { SchoolYear } from "../calendar/year.js";
-import { proratedPrice, type MeetingCounts } from "../courses/proration.js";
+import {
+  hasEnded,
+  proratedPrice,
+  type FrozenCounts,
+  type MeetingCounts,
+} from "../courses/proration.js";
 import {
   clashesAmong,
   findOffering,
+  offeringKey,
   type Offering,
   type OfferingClash,
 } from "./offerings.js";
@@ -166,6 +171,12 @@ export type ParsedApplication = {
    * form, not news.
    */
   closed: string[];
+  /**
+   * The meeting counts to freeze onto the application (#334, ADR-0026): the
+   * server's own count on the day of the POST, for the chosen offerings that
+   * prorate. Never anything the browser sent.
+   */
+  meetingCounts: FrozenCounts;
 };
 
 /** How many children one form offers rows for. More than any family the school has. */
@@ -184,14 +195,22 @@ export const MAX_CHILDREN = 8;
  * page could actually ask about, so an answer to an unpublished Handbook is
  * dropped rather than recorded against a version nobody was shown. Defaulted to
  * none, because a form with neither document published is a real form.
+ *
+ * `today` is every prorated offering's meeting counts on the day of the POST
+ * (#334, `countsFor`). One with no meetings left is dropped and named in
+ * `errors.classes`, like a closed class; the chosen ones' counts come back in
+ * `meetingCounts`, to be frozen.
  */
 export function parseApplication(
   form: FormData,
   offerings: readonly Offering[],
   askable: readonly AskableAgreement[] = [],
+  today: FrozenCounts = {},
 ): ParsedApplication {
   const children: ApplicationChild[] = [];
   const closed: string[] = [];
+  const ended: string[] = [];
+  const meetingCounts: Record<string, MeetingCounts> = {};
   for (let index = 0; index < MAX_CHILDREN; index += 1) {
     const name = text(form, `child-${index}-name`);
     const age = text(form, `child-${index}-age`);
@@ -201,10 +220,19 @@ export function parseApplication(
       .filter((key) => {
         const offering = findOffering(offerings, key);
         if (offering === null) return false;
-        if (!offering.course.closed) return true;
-        if (!closed.includes(offering.course.title))
-          closed.push(offering.course.title);
-        return false;
+        if (offering.course.closed) {
+          if (!closed.includes(offering.course.title))
+            closed.push(offering.course.title);
+          return false;
+        }
+        const counts = today[key];
+        if (hasEnded(counts)) {
+          if (!ended.includes(offering.course.title))
+            ended.push(offering.course.title);
+          return false;
+        }
+        if (counts) meetingCounts[key] = counts;
+        return true;
       });
 
     // A row nobody touched is not a child. Three blank rows on a two-child
@@ -255,8 +283,18 @@ export function parseApplication(
   const errors = validateApplication(values, askable);
   // The closed notice beats "choose at least one class": it is the reason the
   // list is shorter than the family left it.
-  if (closed.length > 0) errors.classes = closedNotice(closed);
-  return { values, errors, flagged: isFlagged(values), closed };
+  const removed = [
+    ...(closed.length > 0 ? [closedNotice(closed)] : []),
+    ...(ended.length > 0 ? [endedNotice(ended)] : []),
+  ];
+  if (removed.length > 0) errors.classes = removed.join(" ");
+  return {
+    values,
+    errors,
+    flagged: isFlagged(values),
+    closed,
+    meetingCounts,
+  };
 }
 
 /** "Backyard Botany is not open this year, so we took it off your list. …" (#330) */
@@ -265,6 +303,14 @@ function closedNotice(titles: readonly string[]): string {
     return `${titles[0]} is not open this year, so we took it off your list. We plan to offer it again.`;
   const names = `${titles.slice(0, -1).join(", ")} and ${titles[titles.length - 1]}`;
   return `${names} are not open this year, so we took them off your list. We plan to offer them again.`;
+}
+
+/** "Letter of the Week has no meetings left this year, …" (#334) */
+export function endedNotice(titles: readonly string[]): string {
+  if (titles.length === 1)
+    return `${titles[0]} has no meetings left this year, so we took it off your list.`;
+  const names = `${titles.slice(0, -1).join(", ")} and ${titles[titles.length - 1]}`;
+  return `${names} have no meetings left this year, so we took them off your list.`;
 }
 
 /**
@@ -491,18 +537,30 @@ export type ApplicationCost = {
  * this module and no default — a surface that has not read the settings cannot
  * total anything, which is what makes "changing a setting changes the totals"
  * true by construction.
+ *
+ * `counts` are the meeting counts frozen onto the application (#334,
+ * ADR-0026): an offering named there is priced at its share of the meetings
+ * remaining, tuition only. Absent is full price, which is every application
+ * sent before proration existed. The per-offering price is the same figure the
+ * browser reads off each checkbox's `data-price` (ADR-0019).
  */
 export function applicationCost(
   values: ApplicationFields,
   offerings: readonly Offering[],
   settings: MoneySettings,
+  counts: FrozenCounts = {},
 ): ApplicationCost {
   const perChild = values.children.map((child) => {
     const chosen = childOfferings(child, offerings);
     return {
       child,
       offerings: chosen,
-      owed: amountOwed(selectionsOf(chosen), settings),
+      owed: amountOwedForPrices(
+        chosen.map((offering) =>
+          offeringPrice(offering, settings, counts[offeringKey(offering)]),
+        ),
+        settings,
+      ),
     };
   });
 
