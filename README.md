@@ -61,6 +61,7 @@ source reads is missing from it.
 | --- | --- |
 | `DATABASE_URL` | Neon. Also `POSTGRES_URL`, whichever the integration wrote |
 | `ISR_BYPASS_TOKEN` | Lets a revalidation request past the CDN cache. Compiled in by the build unless set |
+| `SKIP_RUNTIME_MIGRATIONS` | Optional. Set, and the server stops applying pending migrations on first use (#47) |
 | `BREAK_GLASS_PASSWORD` | The way back in when both admins are locked out ([#18](https://github.com/wyattwsaint/pharos-academy-site/issues/18) §4) |
 | `SEED_*_PASSWORD` | Read by `npm run db:seed` when it creates the named accounts |
 | `GMAIL_USER` | The school's Gmail address, the SMTP login. Half of the route the site sends on today |
@@ -86,16 +87,21 @@ file, readable without Postgres, and **the same ZIP mailed to the school on the 
 month** by `/api/cron/monthly-backup`. The recipient is the email on `/admin/school-details`, read
 at send time. The monthly send exists because a manual button is a backup nobody clicks.
 
-## Migrations are applied by hand, before the deploy that needs them
+## Migrations apply themselves on first use
 
 The build never touches Neon ([`scripts/db.mjs`](scripts/db.mjs) says why), so a branch that
-adds a migration does not apply it. Neon is one database shared by every deployment, and
-the deployed pages read it directly — so a PR whose code expects a column Neon does not
-have yet deploys green and then serves 500s, and **Deployed accessibility** goes red on
-every page that reads the store while `npm run check`, vitest and the PR's own Playwright
-run stay green, because those run on PGlite with the migrations already applied.
+adds a migration does not apply it at build time. Neon is one database shared by every
+deployment, and the deployed pages read it directly — so a PR whose code expects a column
+Neon does not have would deploy green and then serve 500s, while `npm run check`, vitest and
+the PR's own Playwright run stay green on PGlite with the migrations already applied.
 
-So: `vercel env pull .env.local`, then `npm run db:migrate`, then let the deploy run.
+So the server applies them itself ([#47](https://github.com/wyattwsaint/pharos-academy-site/issues/47)):
+the first request in a process that needs the store runs every pending migration before it
+reads (`getDb` in [`src/lib/db/client.ts`](src/lib/db/client.ts)). Concurrent cold requests
+await one shared run; an up-to-date database costs only the applied-ids check; a failing migration fails the
+request instead of rendering — and ISR-caching — a half-built page. The log line
+`[db] bootstrap …` says what it applied. `SKIP_RUNTIME_MIGRATIONS` set to anything turns it
+off, and `npm run db:migrate` still applies them by hand.
 
 A migration that adds rows meant to carry a file — the policies do — needs `npm run db:seed`
 in the same sitting. The bytes live in `docs/mirror/`, not in the migration, so until the seed

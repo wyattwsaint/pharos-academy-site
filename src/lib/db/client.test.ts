@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { listAnnouncements } from '../announcements/store.js';
 import { listEveryCourse } from '../courses/store.js';
@@ -57,6 +57,55 @@ describe('migrating on first use (#47)', () => {
     expect(a).toBe(b);
     const counts = firstStatements.map((s) => sent.filter((text) => text === s).length);
     expect(counts).toEqual(firstStatements.map(() => 1));
+  });
+
+  it('issues no migration statement when SKIP_RUNTIME_MIGRATIONS is set', async () => {
+    const { raw, sent } = await unmigratedDatabase();
+
+    await bootstrap(raw, { SKIP_RUNTIME_MIGRATIONS: '1' });
+
+    expect(sent).toEqual([]);
+  });
+
+  it('says in the log that it ran, and what it applied', async () => {
+    const { raw } = await unmigratedDatabase();
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+
+    await bootstrap(raw, {});
+    await bootstrap(raw, {});
+
+    expect(info.mock.calls.map((call) => call.join(' '))).toEqual([
+      `[db] bootstrap applied ${MIGRATIONS.length} migration(s): ${MIGRATIONS.map((m) => m.id).join(', ')}`,
+      '[db] bootstrap: schema up to date',
+    ]);
+    info.mockRestore();
+  });
+
+  it('sends only the applied-ids query to an up-to-date database', async () => {
+    const { raw, sent } = await unmigratedDatabase();
+    await bootstrap(raw, {});
+    sent.length = 0;
+
+    await bootstrap(raw, {});
+
+    expect(statementsIn(sent)).toEqual([]);
+    expect(sent.filter((text) => /from "_migrations"/.test(text))).toHaveLength(1);
+  });
+
+  it('rejects when a migration fails, and the next caller tries again', async () => {
+    const { raw } = await unmigratedDatabase();
+    const execute = raw.execute.bind(raw);
+    const first = JSON.stringify(firstStatements[0]).slice(1, -1);
+    let failing = true;
+    raw.execute = ((query: Parameters<typeof execute>[0]) =>
+      failing && JSON.stringify(query).includes(first)
+        ? Promise.reject(new Error('relation already broken'))
+        : execute(query)) as typeof raw.execute;
+    const getDb = once(() => bootstrap(raw, {}));
+
+    await expect(getDb()).rejects.toThrow('relation already broken');
+    failing = false;
+    await expect(getDb()).resolves.toBe(raw);
   });
 });
 

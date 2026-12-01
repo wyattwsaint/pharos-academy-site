@@ -59,8 +59,24 @@ export function once<T>(start: () => Promise<T>): () => Promise<T> {
   };
 }
 
-export async function bootstrap(db: Db, _env: Record<string, string | undefined> = process.env): Promise<Db> {
-  await runMigrations(db);
+/**
+ * Bring a Neon handle up to the repo's migrations before anything reads it
+ * (#47). The build may not reach outside the repo (#18 §1), so this is the only
+ * automatic path by which a merged migration reaches the database.
+ *
+ * `runMigrations` is idempotent, so on an up-to-date database this costs the
+ * applied-ids query and nothing else. `SKIP_RUNTIME_MIGRATIONS` set to anything
+ * lets a locked-down environment refuse: no statement is sent, and the handle
+ * is returned as it was before this existed.
+ */
+export async function bootstrap(db: Db, env: Record<string, string | undefined> = process.env): Promise<Db> {
+  if (env.SKIP_RUNTIME_MIGRATIONS?.trim()) return db;
+  const ran = await runMigrations(db);
+  console.info(
+    ran.length
+      ? `[db] bootstrap applied ${ran.length} migration(s): ${ran.join(', ')}`
+      : '[db] bootstrap: schema up to date',
+  );
   return db;
 }
 
