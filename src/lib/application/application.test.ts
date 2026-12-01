@@ -25,7 +25,7 @@ import {
   type ApplicationErrors,
   type ApplicationFields,
 } from "./application.js";
-import type { FrozenCounts } from "../courses/proration.js";
+import { countsFor, type FrozenCounts } from "../courses/proration.js";
 import { amountOwedForPrices, sumOwed } from "../money/live.js";
 import type { AskableAgreement } from "./agreements.js";
 import { findOffering, offeringsOf } from "./offerings.js";
@@ -714,6 +714,32 @@ describe("what a mid-year joiner owes (#334)", () => {
     const cost = applicationCost(lateJoiner(), switchedOff, SEEDED_MONEY_SETTINGS, frozen);
     const full = applicationCost(lateJoiner(), switchedOff, SEEDED_MONEY_SETTINGS);
     expect(full.total.tuition - cost.total.tuition).toBe(105);
+  });
+
+  it("keeps the frozen counts after the office adds closures to the calendar", () => {
+    // Frozen on a winter submission against the seeded calendar; then October
+    // is closed, pushing meetings past the submission date. Today's count
+    // changes, the application's price does not.
+    const submitted = "2027-01-11";
+    // Switched on by migration 0037; the seeded catalogue leaves it off.
+    const prorating = offeringsOf(
+      CATALOGUE.map((course) => (course.slug === "letter-of-the-week" ? { ...course, prorate: true } : course)),
+    );
+    const atSubmission = countsFor(SEEDED_SCHOOL_YEAR, prorating, submitted);
+    const october = Array.from({ length: 31 }, (_, day) => `2026-10-${String(day + 1).padStart(2, "0")}`);
+    const closedOctober = {
+      ...SEEDED_SCHOOL_YEAR,
+      closures: [...SEEDED_SCHOOL_YEAR.closures, ...october.map((date) => ({ date, label: "Closed" }))],
+    };
+    const counts = atSubmission[LETTER]!;
+    expect(counts.remaining).toBeGreaterThan(0);
+    expect(counts.remaining).toBeLessThan(counts.total);
+    expect(countsFor(closedOctober, prorating, submitted)[LETTER]).not.toEqual(counts);
+
+    // Recomputed after the calendar edit, from what the application froze.
+    const algebra = applicationCost(applied(), prorating, SEEDED_MONEY_SETTINGS).total.tuition;
+    const cost = applicationCost(lateJoiner(), prorating, SEEDED_MONEY_SETTINGS, atSubmission);
+    expect(cost.total.tuition - algebra).toBe(Math.round((counts.remaining / counts.total) * 420));
   });
 
   it("totals the same in the browser as on the server (ADR-0019)", () => {

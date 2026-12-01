@@ -35,6 +35,7 @@ import {
 } from '../../lib/application/agreements.js';
 import {
   clashSentence,
+  isOfferingOfCourse,
   offeringKey,
   offeringsOf,
   openOfferingsOf,
@@ -221,7 +222,7 @@ const partwayCourses = [
 const tickedPartway = (slug: string): boolean =>
   values.children.some((child) =>
     child.offeringKeys.some(
-      (key) => key.startsWith(`${slug}:`) && joinsPartway(todayCounts[key]),
+      (key) => isOfferingOfCourse(key, slug) && joinsPartway(todayCounts[key]),
     ),
   );
 

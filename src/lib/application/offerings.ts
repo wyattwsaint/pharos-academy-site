@@ -47,6 +47,11 @@ export function offeringKey(offering: Offering): string {
   return `${offering.course.slug}:${offering.unit}`;
 }
 
+/** Whether an `offeringKey` names one of course `slug`'s offerings. */
+export function isOfferingOfCourse(key: string, slug: string): boolean {
+  return key.startsWith(`${slug}:`);
+}
+
 /**
  * Every offering in the catalogue, in catalogue order, each course's units in
  * the canonical order rather than whatever order they were ticked in.

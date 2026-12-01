@@ -196,7 +196,7 @@ export const MAX_CHILDREN = 8;
  * dropped rather than recorded against a version nobody was shown. Defaulted to
  * none, because a form with neither document published is a real form.
  *
- * `today` is every prorated offering's meeting counts on the day of the POST
+ * `todayCounts` is every prorated offering's meeting counts on the day of the POST
  * (#334, `countsFor`). One with no meetings left is dropped and named in
  * `errors.classes`, like a closed class; the chosen ones' counts come back in
  * `meetingCounts`, to be frozen.
@@ -205,7 +205,7 @@ export function parseApplication(
   form: FormData,
   offerings: readonly Offering[],
   askable: readonly AskableAgreement[] = [],
-  today: FrozenCounts = {},
+  todayCounts: FrozenCounts = {},
 ): ParsedApplication {
   const children: ApplicationChild[] = [];
   const closed: string[] = [];
@@ -221,14 +221,12 @@ export function parseApplication(
         const offering = findOffering(offerings, key);
         if (offering === null) return false;
         if (offering.course.closed) {
-          if (!closed.includes(offering.course.title))
-            closed.push(offering.course.title);
+          addOnce(closed, offering.course.title);
           return false;
         }
-        const counts = today[key];
+        const counts = todayCounts[key];
         if (hasEnded(counts)) {
-          if (!ended.includes(offering.course.title))
-            ended.push(offering.course.title);
+          addOnce(ended, offering.course.title);
           return false;
         }
         if (counts) meetingCounts[key] = counts;
@@ -297,20 +295,40 @@ export function parseApplication(
   };
 }
 
+/** Adds `title` to `titles` unless it is there already: one notice per course. */
+function addOnce(titles: string[], title: string): void {
+  if (!titles.includes(title)) titles.push(title);
+}
+
+/**
+ * The notice for the courses taken off a family's list: `one` for a single
+ * title, `many` for "A, B and C".
+ */
+function removedNotice(
+  titles: readonly string[],
+  one: (title: string) => string,
+  many: (names: string) => string,
+): string {
+  if (titles.length === 1) return one(titles[0]!);
+  return many(`${titles.slice(0, -1).join(", ")} and ${titles[titles.length - 1]}`);
+}
+
 /** "Backyard Botany is not open this year, so we took it off your list. …" (#330) */
 function closedNotice(titles: readonly string[]): string {
-  if (titles.length === 1)
-    return `${titles[0]} is not open this year, so we took it off your list. We plan to offer it again.`;
-  const names = `${titles.slice(0, -1).join(", ")} and ${titles[titles.length - 1]}`;
-  return `${names} are not open this year, so we took them off your list. We plan to offer them again.`;
+  return removedNotice(
+    titles,
+    (title) => `${title} is not open this year, so we took it off your list. We plan to offer it again.`,
+    (names) => `${names} are not open this year, so we took them off your list. We plan to offer them again.`,
+  );
 }
 
 /** "Letter of the Week has no meetings left this year, …" (#334) */
 export function endedNotice(titles: readonly string[]): string {
-  if (titles.length === 1)
-    return `${titles[0]} has no meetings left this year, so we took it off your list.`;
-  const names = `${titles.slice(0, -1).join(", ")} and ${titles[titles.length - 1]}`;
-  return `${names} have no meetings left this year, so we took them off your list.`;
+  return removedNotice(
+    titles,
+    (title) => `${title} has no meetings left this year, so we took it off your list.`,
+    (names) => `${names} have no meetings left this year, so we took them off your list.`,
+  );
 }
 
 /**
