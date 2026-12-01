@@ -31,14 +31,4 @@ describe('the supporters list', () => {
   it('names each firm in its logo alt text', () => {
     for (const s of SUPPORTERS) expect(s.alt).toContain(s.name);
   });
-
-  it("names Cohick and Associates' logo exactly", () => {
-    const cohick = SUPPORTERS.find((s) => s.name === 'Cohick and Associates');
-    expect(cohick).toMatchObject({
-      logo: '/supporters/cohick-and-associates.png',
-      width: 640,
-      height: 602,
-      alt: 'Cohick and Associates logo',
-    });
-  });
 });

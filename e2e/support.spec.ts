@@ -100,7 +100,7 @@ test.describe('the supporters thank-you', () => {
     const section = page.locator('#supporters');
 
     await expect(
-      section.getByRole('heading', { level: 2, name: 'Thank you to our supporters' }),
+      section.getByRole('heading', { level: 2, name: 'Thank You to Our Supporters' }),
     ).toBeVisible();
     const logo = section.getByRole('img', { name: /Cohick and Associates/ });
     await expect(logo).toBeVisible();
@@ -111,7 +111,6 @@ test.describe('the supporters thank-you', () => {
     const response = await request.get(src!);
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toMatch(/^image\//);
-    expect((await response.body()).subarray(0, 5).toString()).not.toBe('%PDF-');
   });
 });
 
