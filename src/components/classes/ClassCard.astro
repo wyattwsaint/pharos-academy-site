@@ -5,6 +5,7 @@ import { priceSummary } from '../../lib/courses/pricing.js';
 import type { RateCard } from '../../lib/money/settings.js';
 import { timeLabel } from '../../lib/courses/schedule.js';
 import { classPath } from '../../lib/courses/views.js';
+import { protoNote, protoVariant } from '../../lib/courses/prototype-proration.js';
 
 /**
  * One class, as a card that opens its description.
@@ -38,6 +39,9 @@ interface Props {
 
 const { course, idPrefix, rates } = Astro.props;
 const panelId = `${idPrefix}-${course.slug}`;
+// PROTOTYPE (#329): the join-any-time note, per variant.
+const variant = protoVariant(Astro.url);
+const note = variant ? protoNote(course) : null;
 ---
 
 <div class="classcard" data-disclosure-cell data-course={course.slug}>
@@ -50,8 +54,11 @@ const panelId = `${idPrefix}-${course.slug}`;
   >
     <span class="title">{course.title}</span>
     <span class="when">{course.days.join(' & ')} · {timeLabel(course.start, course.end)}</span>
-    <span class="meta">{ageLine(course)} · {priceSummary(course, rates)}</span>
+    <span class="meta">{ageLine(course)} · {priceSummary(course, rates)}{note && variant === 'c' && <span aria-hidden="true">*</span>}</span>
+    {note && variant === 'a' && <span class="proto-note-a">{note}</span>}
   </button>
+  {note && variant === 'b' && <p class="proto-note-b">{note}</p>}
+  {note && variant === 'c' && <p class="proto-note-c"><span aria-hidden="true">* </span>{note}</p>}
 
   <div class="classcard-panel" id={panelId} data-disclosure-panel>
     <p>{course.description}</p>
@@ -60,3 +67,28 @@ const panelId = `${idPrefix}-${course.slug}`;
     </a>
   </div>
 </div>
+
+<style>
+  /* PROTOTYPE (#329) */
+  .proto-note-a {
+    display: block;
+    margin-top: 6px;
+    font-size: 12.5px;
+    color: var(--color-gold-ink);
+  }
+  .proto-note-b {
+    margin: 12px -18px -18px;
+    padding: 10px 18px;
+    background: var(--color-parchment);
+    border-top: 1px solid var(--color-rule);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--color-navy);
+  }
+  .proto-note-c {
+    margin: 10px 0 0;
+    font-size: 11.5px;
+    font-style: italic;
+    color: var(--color-ink-2);
+  }
+</style>

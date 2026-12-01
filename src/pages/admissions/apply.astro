@@ -71,6 +71,14 @@ import { getInquiry } from '../../lib/inquiry/store.js';
 import { depositCreditNote, formatMoney, type MoneySettings } from '../../lib/money/settings.js';
 import { getMoneySettings, recordAgreedTerms } from '../../lib/money/store.js';
 import { publishedPolicies } from '../../lib/policies/policy.js';
+import {
+  PROTO_OFFICE_NOTE,
+  protoNote,
+  protoProrates,
+  protoProration,
+  protoVariant,
+  type ProtoProration,
+} from '../../lib/courses/prototype-proration.js';
 import { listPolicies } from '../../lib/policies/store.js';
 
 /**
@@ -183,6 +191,23 @@ const offerings = offeringsOf(courses);
  * Silence would be the worse failure: no warning reads as "no clash".
  */
 const year = (await getSchoolYear(db)) ?? SEEDED_SCHOOL_YEAR;
+
+/*
+ * PROTOTYPE (#329, #334): which variant, and what one offering shows. View
+ * only: the prorated figure goes into `data-price` so the live totals add it,
+ * and nothing on the server changes.
+ */
+const protoV = protoVariant(Astro.url);
+const protoProrate = protoProrates(Astro.url);
+const protoOf = (offering: (typeof offerings)[number]): ProtoProration | 'note' | null => {
+  if (!protoV || !protoNote(offering.course)) return null;
+  if (!protoProrate) return 'note';
+  return protoProration(year, offering.course, offeringPrice(offering, settings));
+};
+const protoFirst = offerings.map(protoOf).find((one) => one !== null && one !== 'note') as
+  | ProtoProration
+  | undefined;
+const protoTitle = offerings.find((offering) => protoOf(offering) !== null);
 
 /*
  * The two documents the family agrees to (#71), and only the ones with a file
@@ -1314,29 +1339,74 @@ const description =
                     </p>
                   ) : (
                     <ul class="offerings">
-                      {offerings.map((offering, at) => (
-                        <li>
-                          <label class="check">
+                      {offerings.map((offering, at) => {
+                        const proto = protoOf(offering);
+                        const pro = proto && proto !== 'note' ? proto : null;
+                        return (
+                        <li class:list={[{ [`proto-${protoV}`]: proto !== null }]}>
+                          <label class:list={['check', { 'proto-priced': pro && protoV === 'b' }]}>
                             <input
                               type="checkbox"
                               name={`child-${index}-classes`}
                               value={offeringKey(offering)}
-                              data-price={offeringPrice(offering, settings)}
+                              data-proto-prorated={pro ? '' : undefined}
+                              data-price={pro ? pro.prorated : offeringPrice(offering, settings)}
                               checked={childAt(index).offeringKeys.includes(offeringKey(offering))}
                               aria-describedby={errors.classes ? 'apply-classes-error' : undefined}
                               autofocus={focus === 'classes' && index === 0 && at === 0}
                             />
                             <span>
-                              <strong>{offeringTitle(offering)}</strong>
+                              <strong>
+                                {offeringTitle(offering)}
+                                {proto === 'note' && protoV === 'c' && <span aria-hidden="true">*</span>}
+                              </strong>
+                              {pro && protoV === 'b' && (
+                                <span class="proto-pill">
+                                  {pro.remaining} of {pro.total} meetings remaining
+                                </span>
+                              )}
                               <span class="blurb">
                                 {offering.course.days.join(' and ')},{' '}
                                 {timeLabel(offering.course.start, offering.course.end)}
                               </span>
+                              {pro && protoV === 'a' && (
+                                <span class="proto-line-a">
+                                  {`${formatMoney(pro.prorated)} for the ${pro.remaining} of ${pro.total} meetings remaining (full year ${formatMoney(pro.full)})`}
+                                </span>
+                              )}
+                              {proto === 'note' && protoV === 'a' && (
+                                <span class="proto-line-a">{PROTO_OFFICE_NOTE}</span>
+                              )}
+                              {proto === 'note' && protoV === 'b' && (
+                                <span class="proto-box-b">{PROTO_OFFICE_NOTE}</span>
+                              )}
+                              {pro && protoV === 'c' && (
+                                <span class="proto-sum-c">
+                                  <span>Full year</span>
+                                  <span class="n">{formatMoney(pro.full)}</span>
+                                  <span>Meetings remaining</span>
+                                  <span class="n">{pro.remaining} of {pro.total}</span>
+                                  <span><strong>Your share</strong></span>
+                                  <span class="n"><strong>{formatMoney(pro.prorated)}</strong></span>
+                                </span>
+                              )}
                             </span>
+                            {pro && protoV === 'b' && (
+                              <span class="proto-price-b">
+                                <strong>{formatMoney(pro.prorated)}</strong>
+                                <s>{formatMoney(pro.full)}</s>
+                              </span>
+                            )}
                           </label>
                         </li>
-                      ))}
+                        );
+                      })}
                     </ul>
+                  )}
+                  {protoV === 'c' && !protoProrate && protoTitle && (
+                    <p class="proto-foot-c">
+                      * {protoTitle.course.title}: {PROTO_OFFICE_NOTE}
+                    </p>
                   )}
                 </fieldset>
 
@@ -1501,6 +1571,25 @@ const description =
                 </span>
                 <span>
                   Tuition — one payment, upfront<span data-credit>{creditNote}</span>
+                  {protoFirst && protoV === 'a' && (
+                    <span class="proto-tuition-a" data-proto-when-prorated hidden>
+                      Letter of the Week is charged only for the meetings remaining.
+                    </span>
+                  )}
+                  {protoFirst && protoV === 'b' && (
+                    <span class="proto-tuition-b" data-proto-when-prorated hidden>
+                      {`Letter of the Week: ${formatMoney(protoFirst.prorated)} instead of ${formatMoney(protoFirst.full)}, for the ${protoFirst.remaining} of ${protoFirst.total} meetings remaining.`}
+                    </span>
+                  )}
+                  {protoFirst && protoV === 'c' && (
+                    <span class="proto-tuition-c" data-proto-when-prorated hidden>
+                      <span>Letter of the Week</span>
+                      <span>
+                        {formatMoney(protoFirst.full)} × {protoFirst.remaining}/{protoFirst.total} meetings
+                      </span>
+                      <span class="n">{formatMoney(protoFirst.prorated)}</span>
+                    </span>
+                  )}
                 </span>
               </li>
               <li class="due" aria-live="polite">
@@ -2393,7 +2482,113 @@ const description =
   }
 </script>
 
+<script>
+  // PROTOTYPE (#334): the totals' proration line shows while a prorated class is ticked.
+  const protoSync = (): void => {
+    const on = [...document.querySelectorAll<HTMLInputElement>('[data-proto-prorated]')].some(
+      (box) => box.checked && !box.disabled,
+    );
+    document.querySelectorAll<HTMLElement>('[data-proto-when-prorated]').forEach((line) => {
+      line.hidden = !on;
+    });
+  };
+  document.addEventListener('change', protoSync);
+  protoSync();
+</script>
+
 <style>
+  /* PROTOTYPE (#329, #334) */
+  .proto-line-a {
+    display: block;
+    margin-top: 0.2rem;
+    font-size: 0.92em;
+    color: var(--color-gold-ink);
+  }
+  .proto-tuition-a {
+    display: block;
+    font-size: 0.92em;
+    color: var(--color-gold-ink);
+  }
+  .proto-pill {
+    display: inline-block;
+    margin: 0.25rem 0 0.15rem;
+    padding: 0.1rem 0.55rem;
+    border-radius: 999px;
+    background: var(--color-parchment);
+    border: 1px solid var(--color-gold-orn);
+    font-size: 0.82em;
+    font-weight: 600;
+    color: var(--color-gold-ink);
+  }
+  .check.proto-priced {
+    grid-template-columns: auto 1fr auto;
+  }
+  .proto-price-b {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    font-family: var(--font-serif);
+    font-size: 1.2rem;
+    color: var(--color-navy);
+    line-height: 1.15;
+  }
+  .proto-price-b s {
+    font-size: 0.85rem;
+    font-family: var(--font-sans);
+    color: var(--color-ink-2);
+  }
+  .proto-box-b {
+    display: block;
+    margin-top: 0.4rem;
+    padding: 0.45rem 0.7rem;
+    background: var(--color-parchment);
+    border-left: 3px solid var(--color-gold-orn);
+    font-size: 0.92em;
+  }
+  .proto-tuition-b {
+    display: block;
+    margin-top: 0.35rem;
+    padding: 0.45rem 0.7rem;
+    background: var(--color-parchment);
+    border-left: 3px solid var(--color-gold-orn);
+    font-size: 0.92em;
+  }
+  .proto-sum-c {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.15rem 1rem;
+    margin-top: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    max-width: 20rem;
+    border: 1px solid var(--color-rule);
+    background: #fefcf8;
+    font-size: 0.9em;
+  }
+  .proto-sum-c > span:nth-last-child(-n + 2) {
+    border-top: 1px solid var(--color-rule);
+    padding-top: 0.2rem;
+  }
+  .proto-sum-c .n,
+  .proto-tuition-c .n {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .proto-tuition-c {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 0 1rem;
+    margin-top: 0.35rem;
+    padding-top: 0.35rem;
+    border-top: 1px dashed var(--color-rule);
+    font-size: 0.92em;
+    color: var(--color-ink-2);
+  }
+  .proto-foot-c {
+    margin-top: 0.75rem;
+    font-size: 0.9em;
+    font-style: italic;
+    color: var(--color-ink-2);
+  }
   /*
     The outcome line. Colour is not the only signal — the words say what
     happened, and a failure names the address to write to — because colour

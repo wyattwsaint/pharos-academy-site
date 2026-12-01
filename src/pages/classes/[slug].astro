@@ -14,6 +14,7 @@ import { classPath, CLASS_VIEWS } from '../../lib/courses/views.js';
 import { getDb } from '../../lib/db/client.js';
 import { getMoneySettings } from '../../lib/money/store.js';
 import { SITE_URL } from '../../lib/site.js';
+import { protoNote, protoVariant } from '../../lib/courses/prototype-proration.js';
 
 import { INQUIRY_HREF } from '../../lib/home/sections.js';
 import { bySlug, instructorOf } from '../../lib/people/person.js';
@@ -85,6 +86,8 @@ const schoolYear = await getSchoolYear(db);
 const meetings = schoolYear ? courseMeetings(schoolYear, course) : null;
 
 const retired = course.retiredAt !== null;
+// PROTOTYPE (#329)
+const protoCallout = protoVariant(Astro.url) === 'b' && !retired ? protoNote(course) : null;
 
 const description = retired
   ? `${course.title} at Pharos Academy — not currently running. The school expects to offer it again.`
@@ -156,6 +159,7 @@ const jsonLd = retired
 
   <section class="band" data-section="class-detail">
     <div class="wide">
+      {protoCallout && <p class="proto-callout-b">{protoCallout}</p>}
       <div class="classdetail">
         <div>
           <p class="classdetail-lede">{course.description}</p>
@@ -204,3 +208,16 @@ const jsonLd = retired
     </div>
   </section>
 </BaseLayout>
+
+<style>
+  /* PROTOTYPE (#329) */
+  .proto-callout-b {
+    margin: 0 0 2rem;
+    padding: 1rem 1.25rem;
+    max-width: 46rem;
+    background: var(--color-parchment);
+    border-left: 4px solid var(--color-gold-orn);
+    font-weight: 600;
+    color: var(--color-navy);
+  }
+</style>

@@ -5,6 +5,7 @@ import { priceLine } from '../../lib/courses/pricing.js';
 import type { RateCard } from '../../lib/money/settings.js';
 import { contactHours, timeLabel } from '../../lib/courses/schedule.js';
 import type { Person } from '../../lib/people/person.js';
+import { protoNote, protoVariant } from '../../lib/courses/prototype-proration.js';
 
 /**
  * Everything the school publishes about one class, as a description list.
@@ -58,6 +59,9 @@ interface Props {
 }
 
 const { course, instructor, rates, meetingDates = true } = Astro.props;
+// PROTOTYPE (#329)
+const variant = protoVariant(Astro.url);
+const note = variant ? protoNote(course) : null;
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric',
@@ -79,7 +83,8 @@ const facts: Fact[] = [
   { term: 'Meets', value: `${course.days.join(' and ')}, ${timeLabel(course.start, course.end)}` },
   { term: 'Duration', value: durationLabel(course) },
   { term: 'Ages', value: ageLine(course) },
-  { term: 'Cost', value: priceLine(course, rates) },
+  { term: 'Cost', value: priceLine(course, rates) + (note && variant === 'c' ? '*' : '') },
+  ...(note && variant === 'c' ? [{ term: 'Joining mid-year', value: `* ${note}` }] : []),
   { term: 'Contact hours', value: `${contactHours(course)} hours` },
   ...optional('Credit', course.credit),
   { term: 'Prerequisites', value: course.prerequisites },
@@ -103,8 +108,21 @@ const facts: Fact[] = [
     facts.map((fact) => (
       <div class="coursefact">
         <dt>{fact.term}</dt>
-        <dd>{fact.value}</dd>
+        <dd>
+          {fact.value}
+          {fact.term === 'Cost' && note && variant === 'a' && <span class="proto-cost-a">{note}</span>}
+        </dd>
       </div>
     ))
   }
 </dl>
+
+<style>
+  /* PROTOTYPE (#329) */
+  .proto-cost-a {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.9em;
+    color: var(--color-gold-ink);
+  }
+</style>
