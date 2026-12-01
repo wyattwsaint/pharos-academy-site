@@ -1,6 +1,6 @@
 # ADR-0019 — The browser totals the money, from figures the page hands it
 
-**Status:** accepted, not yet built
+**Status:** accepted, built in #281
 **Date:** 2026-08-15
 **Context:** the Apply page's totals, agreed in conversation on 2026-08-15;
 tickets to follow
