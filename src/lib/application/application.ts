@@ -69,6 +69,7 @@ import {
   type Selection,
 } from "../money/owed.js";
 import type { MoneySettings } from "../money/settings.js";
+import { listSentence } from "../prose.js";
 import type { SchoolYear } from "../calendar/year.js";
 import {
   hasEnded,
@@ -310,7 +311,7 @@ function removedNotice(
   many: (names: string) => string,
 ): string {
   if (titles.length === 1) return one(titles[0]!);
-  return many(`${titles.slice(0, -1).join(", ")} and ${titles[titles.length - 1]}`);
+  return many(listSentence(titles));
 }
 
 /** "Backyard Botany is not open this year, so we took it off your list. …" (#330) */
