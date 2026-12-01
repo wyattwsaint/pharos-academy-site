@@ -10,6 +10,8 @@ import {
 import { isClockTime, minutesOfDay, type DayTrack } from '../courses/schedule.js';
 import { blockRun, runningTracks, type BlockRun } from '../courses/slots.js';
 import type { CourseEdit } from '../courses/store.js';
+import { slugify } from '../people/person.js';
+import { TUTORING_SLUG } from '../tutoring/tutoring.js';
 
 /**
  * A course, as the admin form posts it (#24).
@@ -26,6 +28,31 @@ import type { CourseEdit } from '../courses/store.js';
  * is a day the school does not meet, so a course posted onto it is refused with
  * the reason.
  */
+
+/** The one slug that is not a course: the add form's address. */
+export const NEW_COURSE_SLUG = 'new';
+
+/**
+ * The address of a course just added.
+ *
+ * Derived from the title rather than typed, because a slug is a URL and nobody
+ * should have to think about URLs to add a class. Three titles are refused rather
+ * than stored: one that slugifies to nothing, which has no page to be reached
+ * at, one that slugifies to `new`, which would be permanently hidden behind
+ * this screen's own address, and one that slugifies to `tutoring`, whose public
+ * page the static tutoring page (#331) would hide.
+ */
+export function courseSlugFor(title: string): string {
+  const slug = slugify(title);
+  if (!slug) throw new Error('that title has no letters or numbers in it.');
+  if (slug === NEW_COURSE_SLUG) {
+    throw new Error('“New” is the address of this form — give the class a fuller title.');
+  }
+  if (slug === TUTORING_SLUG) {
+    throw new Error('“Tutoring” is the address of the tutoring page — give the class a fuller title.');
+  }
+  return slug;
+}
 
 /** The one time option that is not a slot: type the two ends yourself. */
 export const CUSTOM_TIME = 'custom';
@@ -59,6 +86,15 @@ export type CourseFields = {
   assessmentFeeNote: string;
   prerequisites: string;
   instructorSlug: string;
+  /** The "New this term" box (#328): ticked or not, never typed. */
+  highlighted: boolean;
+  /** The enrolment notes (#329): typed by the office, blank meaning none. */
+  enrolmentNote: string;
+  applicationNote: string;
+  /** The "Closed for this year" box (#330): ticked or not, never typed. */
+  closed: boolean;
+  /** The "Prorate for late joiners" box (#334): ticked or not, never typed. */
+  prorate: boolean;
 };
 
 export type CourseErrors = Partial<Record<keyof CourseFields, string>>;
@@ -162,6 +198,11 @@ export const LABELS: Record<keyof CourseFields, string> = {
   assessmentFeeNote: 'Assessment fee note',
   prerequisites: 'Prerequisites',
   instructorSlug: 'Instructor',
+  highlighted: 'New this term',
+  enrolmentNote: 'Enrollment note',
+  applicationNote: 'Application note',
+  closed: 'Closed for this year',
+  prorate: 'Prorate for late joiners',
 };
 
 /**
@@ -285,6 +326,11 @@ export function emptyFields(): CourseFields {
     assessmentFeeNote: '',
     prerequisites: '',
     instructorSlug: '',
+    highlighted: false,
+    enrolmentNote: '',
+    applicationNote: '',
+    closed: false,
+    prorate: false,
   };
 }
 
@@ -316,6 +362,11 @@ export function fieldsOf(course: Course): CourseFields {
     assessmentFeeNote: course.assessmentFeeNote ?? '',
     prerequisites: course.prerequisites,
     instructorSlug: course.instructorSlug ?? '',
+    highlighted: course.highlighted,
+    enrolmentNote: course.enrolmentNote ?? '',
+    applicationNote: course.applicationNote ?? '',
+    closed: course.closed,
+    prorate: course.prorate,
   };
 }
 
@@ -346,6 +397,11 @@ export function parseCourse(form: FormData, context: CourseContext): ParsedCours
     assessmentFeeNote: text(form, 'assessmentFeeNote'),
     prerequisites: text(form, 'prerequisites'),
     instructorSlug: text(form, 'instructorSlug'),
+    highlighted: form.has('highlighted'),
+    enrolmentNote: text(form, 'enrolmentNote'),
+    applicationNote: text(form, 'applicationNote'),
+    closed: form.has('closed'),
+    prorate: form.has('prorate'),
   };
 
   const errors: CourseErrors = {};
@@ -482,6 +538,11 @@ export function parseCourse(form: FormData, context: CourseContext): ParsedCours
     assessmentFeeNote: optional(values.assessmentFeeNote),
     prerequisites: values.prerequisites,
     instructorSlug: optional(values.instructorSlug),
+    highlighted: values.highlighted,
+    enrolmentNote: optional(values.enrolmentNote),
+    applicationNote: optional(values.applicationNote),
+    closed: values.closed,
+    prorate: values.prorate,
   };
 
   return { values, fields, edit, errors };

@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { SEEDED_SCHOOL_YEAR, type SchoolYear } from '../calendar/year.js';
+import { CATALOGUE } from '../courses/catalogue.js';
 import { ENROLMENT_UNITS, RATE_TIERS } from '../courses/course.js';
 import {
   courseDeletion,
+  emptyFields,
+  fieldsOf,
   parseCourse,
   RATE_LABELS,
   UNIT_LABELS,
@@ -85,7 +88,64 @@ describe('the course form', () => {
       assessmentFeeNote: null,
       prerequisites: 'None (just a curious mind)',
       instructorSlug: 'angela-fecteau',
+      highlighted: false,
+      enrolmentNote: null,
+      applicationNote: null,
+      closed: false,
+      prorate: false,
     });
+  });
+
+  it('keeps typed enrolment notes, and reads blank ones as none (#329)', () => {
+    const noted = parseCourse(
+      postedCourse({
+        enrolmentNote: '  Join any time.  ',
+        applicationNote: 'The office will confirm your amount.',
+      }),
+      CONTEXT,
+    );
+    expect(noted.errors).toEqual({});
+    expect(noted.edit.enrolmentNote).toBe('Join any time.');
+    expect(noted.edit.applicationNote).toBe('The office will confirm your amount.');
+
+    const cleared = parseCourse(postedCourse({ enrolmentNote: '   ' }), CONTEXT).edit;
+    expect(cleared.enrolmentNote).toBeNull();
+    expect(cleared.applicationNote).toBeNull();
+  });
+
+  it('shows a course’s enrolment notes in the form, and none as blank (#329)', () => {
+    const course = { ...CATALOGUE[0]!, enrolmentNote: 'Join any time.', applicationNote: null };
+    expect(fieldsOf(course).enrolmentNote).toBe('Join any time.');
+    expect(fieldsOf(course).applicationNote).toBe('');
+    expect(emptyFields().enrolmentNote).toBe('');
+  });
+
+  it('highlights a class only when the box is ticked (#328)', () => {
+    expect(parseCourse(postedCourse({ highlighted: 'on' }), CONTEXT).edit.highlighted).toBe(true);
+    expect(parseCourse(postedCourse(), CONTEXT).edit.highlighted).toBe(false);
+  });
+
+  it('shows a highlighted class with its box ticked, and a new one unticked (#328)', () => {
+    const course = { ...CATALOGUE[0]!, highlighted: true };
+    expect(fieldsOf(course).highlighted).toBe(true);
+    expect(fieldsOf({ ...course, highlighted: false }).highlighted).toBe(false);
+    expect(emptyFields().highlighted).toBe(false);
+  });
+
+  it('closes a class only when the box is ticked, and shows it ticked (#330)', () => {
+    expect(parseCourse(postedCourse({ closed: 'on' }), CONTEXT).edit.closed).toBe(true);
+    expect(parseCourse(postedCourse(), CONTEXT).edit.closed).toBe(false);
+    expect(fieldsOf({ ...CATALOGUE[0]!, closed: true }).closed).toBe(true);
+    expect(fieldsOf(CATALOGUE[0]!).closed).toBe(false);
+    expect(emptyFields().closed).toBe(false);
+  });
+
+  it('prorates a class only when the box is ticked, and shows it ticked (#334)', () => {
+    expect(parseCourse(postedCourse({ prorate: 'on' }), CONTEXT).edit.prorate).toBe(true);
+    expect(parseCourse(postedCourse(), CONTEXT).edit.prorate).toBe(false);
+    expect(fieldsOf({ ...CATALOGUE[0]!, prorate: true }).prorate).toBe(true);
+    expect(fieldsOf(CATALOGUE[0]!).prorate).toBe(false);
+    expect(emptyFields().prorate).toBe(false);
   });
 
   it('collects every complaint of an empty form at once', () => {

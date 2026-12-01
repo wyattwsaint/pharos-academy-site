@@ -7,6 +7,7 @@ import { INQUIRY_PATH } from './inquiry/inquiry.js';
 import { STAFF_PATH } from './people/views.js';
 import { POLICIES_PATH } from './policies/views.js';
 import { TEACH_PATH } from './teach/teach.js';
+import { TUTORING_PATH } from './tutoring/tutoring.js';
 import { PUBLIC_ROUTES, absoluteUrl } from './routes.js';
 import { SCHOOL_DESCRIPTION, SCHOOL_NAME } from './site.js';
 
@@ -45,6 +46,10 @@ const SUMMARIES: Record<string, string> = {
   [TEACH_PATH]:
     'For people who might teach a class — instructors are independent contractors, and this ' +
     'carries the contract and the Pennsylvania clearances required.',
+  [TUTORING_PATH]:
+    'Private Language Arts tutoring for middle- and high-school students — writing, speech, ' +
+    'literature and grammar, with an experienced English teacher. Not a class; families call ' +
+    'the school to arrange it.',
   /*
    * Both audiences by name (#298). A model asked whether a cyber charter
    * student can take an outside class near Harrisburg cannot infer the answer

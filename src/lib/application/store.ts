@@ -1,6 +1,7 @@
 import { asc, desc, eq, inArray, isNotNull } from 'drizzle-orm';
 
 import type { HouseholdAddress } from '../address.js';
+import type { FrozenCounts } from '../courses/proration.js';
 import type { Db } from '../db/client.js';
 import {
   applicationChildren,
@@ -105,6 +106,11 @@ export type ApplicationRecord = {
   agreements: Agreements;
   children: RecordedChild[];
   agreedTermsId: string | null;
+  /**
+   * The meeting counts each prorated offering was priced at (#334, ADR-0026).
+   * Empty for every row written before proration, which prices at full.
+   */
+  meetingCounts: FrozenCounts;
   /** Where the application itself is (#32). Never moved by the payment. */
   state: ApplicationState;
   /** Where the money is. Never moves the state. `overdue` is read, not stored. */
@@ -159,6 +165,12 @@ export type SubmissionFacts = {
    * Omitted captures nothing, and the reader falls back to the slug.
    */
   offerings?: readonly Offering[];
+  /**
+   * The meeting counts the server priced each prorated offering at (#334).
+   * Frozen here so a later calendar edit never reprices the application.
+   * Omitted records none, which reads back as full price.
+   */
+  meetingCounts?: FrozenCounts;
 };
 
 /** Write the application down. Answers with the row's id, which is the receipt. */
@@ -191,6 +203,7 @@ export async function createApplication(
       faith: encodeFaith(values.faith),
       agreements: encodeAgreements(values.agreements),
       agreedTermsId: facts.agreedTermsId ?? null,
+      meetingCounts: facts.meetingCounts ?? {},
       /*
        * Submitted, and awaiting the money whichever way it was said to be
        * coming (#32, #220). `paymentOnSubmission` decides both columns, so a
@@ -532,6 +545,7 @@ function toRecord(
     faith: decodeFaith(row.faith),
     agreements: decodeAgreements(row.agreements),
     agreedTermsId: row.agreedTermsId,
+    meetingCounts: row.meetingCounts ?? {},
     state: applicationState(row.status),
     payment: paymentOf(row),
     notifiedAt: row.notifiedAt,

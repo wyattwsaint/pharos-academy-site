@@ -47,6 +47,11 @@ export function offeringKey(offering: Offering): string {
   return `${offering.course.slug}:${offering.unit}`;
 }
 
+/** Whether an `offeringKey` names one of course `slug`'s offerings. */
+export function isOfferingOfCourse(key: string, slug: string): boolean {
+  return key.startsWith(`${slug}:`);
+}
+
 /**
  * Every offering in the catalogue, in catalogue order, each course's units in
  * the canonical order rather than whatever order they were ticked in.
@@ -62,6 +67,18 @@ export function offeringsOf(courses: readonly Course[]): Offering[] {
       unit,
     })),
   );
+}
+
+/**
+ * The offerings a family can choose on the application (#330): every unit of
+ * every course except one the office has marked closed for this year.
+ *
+ * Beside `offeringsOf` rather than inside it, because the office's pages
+ * (Admin › Applications, the class tally) still resolve every course — an
+ * application sent before a class closed names it, and must still read.
+ */
+export function openOfferingsOf(courses: readonly Course[]): Offering[] {
+  return offeringsOf(courses.filter((course) => !course.closed));
 }
 
 /** Year, then the two semesters in calendar order, then blocks. */

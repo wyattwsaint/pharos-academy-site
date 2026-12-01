@@ -7,6 +7,7 @@ import { REGISTRATION_LABEL } from '../src/lib/home/registration-cta.js';
 import { INQUIRY_PATH } from '../src/lib/inquiry/inquiry.js';
 import { STAFF_PATH } from '../src/lib/people/views.js';
 import { SCHOOL_DESCRIPTION_TITLE } from '../src/lib/site.js';
+import { FOOTER_CREDIT } from '../src/lib/site-credit.js';
 
 /**
  * The homepage's acceptance criteria from #21, one describe block each.
@@ -512,7 +513,27 @@ test.describe('the page', () => {
     // #9's resolution, with its items 2 and 3 merged into the one timetable
     // section that variant E arrived at — real classes with real ages and
     // prices *is* "what a week looks like".
-    expect(order).toEqual(['hero', 'week', 'teachers', 'costs', 'faith', 'inquiry']);
+    // `highlighted` (#328) is there because the migrations tick four classes.
+    expect(order).toEqual(['hero', 'highlighted', 'week', 'teachers', 'costs', 'faith', 'inquiry']);
+  });
+
+  test('shows the classes new this term as cards, each opening its own page (#328)', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const section = page.locator('[data-section="highlighted"]');
+    await expect(section.getByRole('heading', { name: 'New This Term' })).toBeVisible();
+    const hrefs = await section
+      .getByRole('link')
+      .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
+    expect(hrefs.sort()).toEqual(
+      [
+        '/classes/drawing-and-painting-grades-5-8',
+        '/classes/insect-explorers',
+        '/classes/pilgrims-progress-for-kids',
+        '/classes/what-is-a-community',
+      ].sort(),
+    );
   });
 
   test('carries no announcements section, with an announcement live on the site', async ({
@@ -688,4 +709,25 @@ test.describe('the registration call to action', () => {
     await expect(page.locator('button[type="submit"]')).toBeVisible();
     await expect(page.locator('a.register')).toHaveCount(0);
   });
+});
+
+/**
+ * The builder's credit in the footer (#332). The href and name are unit-tested
+ * in `site-credit.test.ts`; what needs a browser is that the footer on more
+ * than one page renders them as one external link with a decorative wordmark.
+ */
+test.describe('the footer credit', () => {
+  for (const path of ['/', STAFF_PATH]) {
+    test(`${path} credits MWA Forge in the footer`, async ({ page }) => {
+      await page.goto(path);
+      const credit = page
+        .locator('.site-footer')
+        .getByRole('link', { name: FOOTER_CREDIT.label, exact: true });
+      await expect(credit).toHaveCount(1);
+      await expect(credit).toHaveAttribute('href', FOOTER_CREDIT.href);
+      await expect(credit).toHaveAttribute('rel', 'external');
+      await expect(credit.locator('svg')).toHaveAttribute('aria-hidden', 'true');
+      await expect(credit.locator('svg')).toBeVisible();
+    });
+  }
 });

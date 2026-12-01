@@ -33,15 +33,85 @@ const migrationsTable = pgTable('_migrations', {
  */
 export type Db = NeonHttpDatabase<typeof schema>;
 
-let handle: Promise<Db> | undefined;
+/**
+ * The database handle, opened once per process — and, on Neon, migrated first
+ * (#47). A failure rejects, so the request that needed the store fails loudly
+ * instead of rendering a page against a half-built schema.
+ */
+// Wrapped, not `once(open)`: `open` takes an optional Neon connector (a test
+// seam), and passing it bare would invite an argument through that parameter.
+export const getDb: () => Promise<Db> = once(() => open());
 
-/** The database handle, opened once per process. */
-export function getDb(): Promise<Db> {
-  handle ??= open();
-  return handle;
+/**
+ * One shared run of `start`, however many callers arrive before it settles.
+ *
+ * The promise is module state in the caller (`getDb` above), so it is once per
+ * process: N cold requests in one process await one bootstrap rather than
+ * starting N. A rejection is not cached — the request that saw it fails, and
+ * the next one tries again rather than the lambda serving errors until it is
+ * recycled. So a migration that keeps failing is retried, and logged, on every
+ * request until it is fixed.
+ *
+ * Per process, not per deployment: cold lambdas in separate processes can run
+ * the same pending migration at the same moment, and there is no cross-process
+ * lock over Neon's HTTP driver. Some migrations check-then-act (a guarded
+ * insert, a conditional update), so two racing processes can collide: one
+ * request may fail, and the next retries against the now-migrated schema and
+ * heals. The applied-ids insert itself ignores a conflict.
+ */
+export function once<T>(start: () => Promise<T>): () => Promise<T> {
+  let pending: Promise<T> | undefined;
+  return () => {
+    pending ??= start().catch((error: unknown) => {
+      pending = undefined;
+      throw error;
+    });
+    return pending;
+  };
 }
 
-async function open(): Promise<Db> {
+/**
+ * Bring a Neon handle up to the repo's migrations before anything reads it
+ * (#47). The build may not reach outside the repo (#18 §1), so this is the only
+ * automatic path by which a merged migration reaches the database.
+ *
+ * `runMigrations` is idempotent, so on an up-to-date database this costs the
+ * `_migrations` create-if-not-exists and the applied-ids query, and no
+ * migration statement.
+ *
+ * **Production only** — `VERCEL_ENV=production`. Preview deployments and a
+ * local `astro dev` with `.env.local` reach the very same Neon endpoint, so
+ * migrating there would apply an unreviewed branch's migrations to the
+ * school's live data on its first request. Elsewhere `npm run db:migrate` stays
+ * the deliberate, by-hand path. `SKIP_RUNTIME_MIGRATIONS` set to anything lets
+ * production refuse too: no statement is sent either way.
+ */
+export async function bootstrap(db: Db, env: Record<string, string | undefined> = process.env): Promise<Db> {
+  if (env.SKIP_RUNTIME_MIGRATIONS?.trim()) {
+    console.info('[db] bootstrap skipped: SKIP_RUNTIME_MIGRATIONS is set');
+    return db;
+  }
+  if (env.VERCEL_ENV !== 'production') {
+    console.info('[db] bootstrap skipped: not production (VERCEL_ENV is not "production")');
+    return db;
+  }
+  const ran = await runMigrations(db);
+  console.info(
+    ran.length
+      ? `[db] bootstrap applied ${ran.length} migration(s): ${ran.join(', ')}`
+      : '[db] bootstrap: schema up to date',
+  );
+  return db;
+}
+
+/**
+ * Open the handle `getDb` shares. `connectNeon` is the seam a test replaces
+ * with a PGlite so the Neon branch's bootstrap is observable; production never
+ * passes it.
+ */
+export async function open(
+  connectNeon: (url: string) => Db = (url) => drizzleNeon(url, { schema }),
+): Promise<Db> {
   const suite = suiteAdmin();
   if (suite) {
     // Suite mode, and it is deliberately all-or-nothing: an ephemeral database
@@ -68,7 +138,9 @@ async function open(): Promise<Db> {
 
   const url = connectionString();
   if (url) {
-    return drizzleNeon(url, { schema });
+    // Only Neon is bootstrapped: the ephemeral paths above and below migrate
+    // on creation, and must not migrate twice.
+    return bootstrap(connectNeon(url));
   }
 
   if (isProduction()) {

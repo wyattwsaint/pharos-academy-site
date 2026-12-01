@@ -1,10 +1,12 @@
 ---
+import ClassBadge from '../../components/classes/ClassBadge.astro';
 import CourseDates from '../../components/classes/CourseDates.astro';
 import CourseFacts from '../../components/classes/CourseFacts.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getSchoolDetails } from '../../lib/admin/school-details.js';
 import { getSchoolYear } from '../../lib/calendar/store.js';
 import { ageLine } from '../../lib/courses/ages.js';
+import { CLOSED_FOR_YEAR_NOTICE } from '../../lib/courses/closed.js';
 import { courseMeetings } from '../../lib/courses/meetings.js';
 import { priceSummary } from '../../lib/courses/pricing.js';
 import { coursesOnTrack, timeLabel } from '../../lib/courses/schedule.js';
@@ -85,6 +87,8 @@ const schoolYear = await getSchoolYear(db);
 const meetings = schoolYear ? courseMeetings(schoolYear, course) : null;
 
 const retired = course.retiredAt !== null;
+// Closed for this year (#330): listed, priced, coming back — not on sale now.
+const closed = !retired && course.closed;
 
 const description = retired
   ? `${course.title} at Pharos Academy — not currently running. The school expects to offer it again.`
@@ -126,6 +130,8 @@ const jsonLd = retired
         <a href={CLASS_VIEWS[0]?.path}>Classes</a> · {course.stages.join(' · ')}
       </p>
       <h1 class="mt-4">{course.title}</h1>
+      {/* After the h1, so a screen reader meets the class before its badge. */}
+      {closed && <div class="mt-4"><ClassBadge state="closed" /></div>}
       <p class="sub mt-5">
         {course.days.join(' and ')} · {timeLabel(course.start, course.end)} · {ageLine(course)}
       </p>
@@ -154,6 +160,19 @@ const jsonLd = retired
     )
   }
 
+  {
+    closed && (
+      <section class="band band-quiet" data-section="class-closed">
+        <div class="wide">
+          <p class="sub">
+            {CLOSED_FOR_YEAR_NOTICE} It cannot be chosen on the application this year —
+            <a href={INQUIRY_HREF}>ask us</a> about next year.
+          </p>
+        </div>
+      </section>
+    )
+  }
+
   <section class="band" data-section="class-detail">
     <div class="wide">
       <div class="classdetail">
@@ -161,7 +180,7 @@ const jsonLd = retired
           <p class="classdetail-lede">{course.description}</p>
           {!retired && (
             <a class="btn solid" href={INQUIRY_HREF}>
-              Ask us about this class
+              {closed ? 'Ask us about next year' : 'Ask us about this class'}
             </a>
           )}
         </div>

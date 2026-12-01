@@ -80,6 +80,19 @@ describe('llms.txt', () => {
     }
   });
 
+  /*
+   * Language Arts tutoring (#331) is a page of its own, advertised like the
+   * site's other content pages. That it is no course or offering is pinned in
+   * tutoring.test.ts.
+   */
+  it('lists the tutoring page, glossed', () => {
+    const body = renderLlmsTxt(SITE);
+    expect(publicPaths()).toContain('/classes/tutoring');
+    expect(body).toMatch(
+      /^- \[\/classes\/tutoring\]\([^)]+\): .*Language Arts tutoring.*middle- and high-school/m,
+    );
+  });
+
   it('still lists a route that has no summary', () => {
     const body = renderLlmsTxt(SITE, [
       { path: '/unglossed', priority: 0.5, changefreq: 'monthly' },

@@ -89,6 +89,31 @@ test.describe('the support page', () => {
   });
 });
 
+// #333. A plain thank-you: the logo is served as a web image, never the PDF
+// the school sent, and nothing in the section links out (maintainer ruling).
+test.describe('the supporters thank-you', () => {
+  test('thanks Cohick and Associates with their logo, and links nowhere', async ({
+    page,
+    request,
+  }) => {
+    await page.goto(SUPPORT_PATH);
+    const section = page.locator('#supporters');
+
+    await expect(
+      section.getByRole('heading', { level: 2, name: 'Thank You to Our Supporters' }),
+    ).toBeVisible();
+    const logo = section.getByRole('img', { name: /Cohick and Associates/ });
+    await expect(logo).toBeVisible();
+    await expect(section.getByRole('link')).toHaveCount(0);
+
+    const src = await logo.getAttribute('src');
+    expect(src).toBeTruthy();
+    const response = await request.get(src!);
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-type']).toMatch(/^image\//);
+  });
+});
+
 test.describe('teaching here', () => {
   test('is linked from the footer rather than the nav', async ({ page }) => {
     await page.goto('/');

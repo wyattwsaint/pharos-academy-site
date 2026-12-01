@@ -62,18 +62,25 @@ import {
   type ApplicationFields,
   type FaithAnswers,
 } from "./validation.js";
-import { sumOwed } from "../money/live.js";
+import { amountOwedForPrices, sumOwed } from "../money/live.js";
 import {
-  amountOwed,
   unitPrice,
   type AmountOwed,
   type Selection,
 } from "../money/owed.js";
 import type { MoneySettings } from "../money/settings.js";
+import { listSentence } from "../prose.js";
 import type { SchoolYear } from "../calendar/year.js";
+import {
+  hasEnded,
+  proratedPrice,
+  type FrozenCounts,
+  type MeetingCounts,
+} from "../courses/proration.js";
 import {
   clashesAmong,
   findOffering,
+  offeringKey,
   type Offering,
   type OfferingClash,
 } from "./offerings.js";
@@ -157,6 +164,20 @@ export type ParsedApplication = {
    * failure that stops the form.
    */
   flagged: boolean;
+  /**
+   * The titles of classes the form named that the office has closed for this
+   * year (#330), each once. They are dropped from the selection rather than
+   * kept, and `errors.classes` says so in words a family can read. A key the
+   * catalogue has never heard of is still dropped silently: that is a stale
+   * form, not news.
+   */
+  closed: string[];
+  /**
+   * The meeting counts to freeze onto the application (#334, ADR-0026): the
+   * server's own count on the day of the POST, for the chosen offerings that
+   * prorate. Never anything the browser sent.
+   */
+  meetingCounts: FrozenCounts;
 };
 
 /** How many children one form offers rows for. More than any family the school has. */
@@ -165,28 +186,53 @@ export const MAX_CHILDREN = 8;
 /**
  * Read a submitted form.
  *
- * `offerings` is what is on sale right now, so a key posted from a form that a
- * republish has since staled is dropped rather than thrown on — the same rule
- * `selectedOfferings` applies, for the same reason.
+ * `offerings` is every published offering, closed or not, so a key posted from
+ * a form that a republish has since staled is dropped rather than thrown on —
+ * the same rule `selectedOfferings` applies, for the same reason. A key of a
+ * class closed for this year (#330) is dropped too, but named in `closed` and
+ * `errors.classes`, because that one the family deserves to hear about.
  *
  * `askable` is the same rule for the two agreements (#71): the documents the
  * page could actually ask about, so an answer to an unpublished Handbook is
  * dropped rather than recorded against a version nobody was shown. Defaulted to
  * none, because a form with neither document published is a real form.
+ *
+ * `todayCounts` is every prorated offering's meeting counts on the day of the POST
+ * (#334, `countsFor`). One with no meetings left is dropped and named in
+ * `errors.classes`, like a closed class; the chosen ones' counts come back in
+ * `meetingCounts`, to be frozen.
  */
 export function parseApplication(
   form: FormData,
   offerings: readonly Offering[],
   askable: readonly AskableAgreement[] = [],
+  todayCounts: FrozenCounts = {},
 ): ParsedApplication {
   const children: ApplicationChild[] = [];
+  const closed: string[] = [];
+  const ended: string[] = [];
+  const meetingCounts: Record<string, MeetingCounts> = {};
   for (let index = 0; index < MAX_CHILDREN; index += 1) {
     const name = text(form, `child-${index}-name`);
     const age = text(form, `child-${index}-age`);
     const offeringKeys = form
       .getAll(`child-${index}-classes`)
       .map(String)
-      .filter((key) => findOffering(offerings, key) !== null);
+      .filter((key) => {
+        const offering = findOffering(offerings, key);
+        if (offering === null) return false;
+        if (offering.course.closed) {
+          addOnce(closed, offering.course.title);
+          return false;
+        }
+        const counts = todayCounts[key];
+        if (hasEnded(counts)) {
+          addOnce(ended, offering.course.title);
+          return false;
+        }
+        if (counts) meetingCounts[key] = counts;
+        return true;
+      });
 
     // A row nobody touched is not a child. Three blank rows on a two-child
     // application are the normal case, not an error to report.
@@ -233,11 +279,57 @@ export function parseApplication(
 
   // The same `askable` the questions were rendered from, so the gate can only
   // ever require an answer to a question the family was actually shown.
+  const errors = validateApplication(values, askable);
+  // The closed notice beats "choose at least one class": it is the reason the
+  // list is shorter than the family left it.
+  const removed = [
+    ...(closed.length > 0 ? [closedNotice(closed)] : []),
+    ...(ended.length > 0 ? [endedNotice(ended)] : []),
+  ];
+  if (removed.length > 0) errors.classes = removed.join(" ");
   return {
     values,
-    errors: validateApplication(values, askable),
+    errors,
     flagged: isFlagged(values),
+    closed,
+    meetingCounts,
   };
+}
+
+/** Adds `title` to `titles` unless it is there already: one notice per course. */
+function addOnce(titles: string[], title: string): void {
+  if (!titles.includes(title)) titles.push(title);
+}
+
+/**
+ * The notice for the courses taken off a family's list: `one` for a single
+ * title, `many` for "A, B and C".
+ */
+function removedNotice(
+  titles: readonly string[],
+  one: (title: string) => string,
+  many: (names: string) => string,
+): string {
+  if (titles.length === 1) return one(titles[0]!);
+  return many(listSentence(titles));
+}
+
+/** "Backyard Botany is not open this year, so we took it off your list. …" (#330) */
+function closedNotice(titles: readonly string[]): string {
+  return removedNotice(
+    titles,
+    (title) => `${title} is not open this year, so we took it off your list. We plan to offer it again.`,
+    (names) => `${names} are not open this year, so we took them off your list. We plan to offer them again.`,
+  );
+}
+
+/** "Letter of the Week has no meetings left this year, …" (#334) */
+export function endedNotice(titles: readonly string[]): string {
+  return removedNotice(
+    titles,
+    (title) => `${title} has no meetings left this year, so we took it off your list.`,
+    (names) => `${names} have no meetings left this year, so we took them off your list.`,
+  );
 }
 
 /**
@@ -425,10 +517,17 @@ export function selectionsOf(offerings: readonly Offering[]): Selection[] {
 export function offeringPrice(
   offering: Offering,
   settings: MoneySettings,
+  counts?: MeetingCounts | null,
 ): number {
-  return unitPrice(
-    { course: offering.course, unit: priceUnit(offering.unit) },
-    settings,
+  // The full price, then the share of it the meetings remaining cover (#334).
+  // No counts is full price: a course that does not prorate, or an application
+  // frozen before proration existed.
+  return proratedPrice(
+    unitPrice(
+      { course: offering.course, unit: priceUnit(offering.unit) },
+      settings,
+    ),
+    counts,
   );
 }
 
@@ -443,6 +542,11 @@ export type ApplicationCost = {
   perChild: ChildCost[];
   /** Every child's figures added up. What the family actually posts and owes. */
   total: AmountOwed;
+  /**
+   * The frozen meeting counts the offerings were priced at (#334), so a surface
+   * that itemizes a class prices it the way the total did.
+   */
+  counts: FrozenCounts;
 };
 
 /**
@@ -457,22 +561,34 @@ export type ApplicationCost = {
  * this module and no default — a surface that has not read the settings cannot
  * total anything, which is what makes "changing a setting changes the totals"
  * true by construction.
+ *
+ * `counts` are the meeting counts frozen onto the application (#334,
+ * ADR-0026): an offering named there is priced at its share of the meetings
+ * remaining, tuition only. Absent is full price, which is every application
+ * sent before proration existed. The per-offering price is the same figure the
+ * browser reads off each checkbox's `data-price` (ADR-0019).
  */
 export function applicationCost(
   values: ApplicationFields,
   offerings: readonly Offering[],
   settings: MoneySettings,
+  counts: FrozenCounts = {},
 ): ApplicationCost {
   const perChild = values.children.map((child) => {
     const chosen = childOfferings(child, offerings);
     return {
       child,
       offerings: chosen,
-      owed: amountOwed(selectionsOf(chosen), settings),
+      owed: amountOwedForPrices(
+        chosen.map((offering) =>
+          offeringPrice(offering, settings, counts[offeringKey(offering)]),
+        ),
+        settings,
+      ),
     };
   });
 
-  return { perChild, total: sumOwed(perChild.map((one) => one.owed)) };
+  return { perChild, total: sumOwed(perChild.map((one) => one.owed)), counts };
 }
 
 /** One child's chosen offerings, resolved against the catalogue and in their picked order. */

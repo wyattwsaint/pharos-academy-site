@@ -9,6 +9,7 @@ import {
   findOffering,
   offeringKey,
   offeringsOf,
+  openOfferingsOf,
   selectedOfferings,
   splitOfferingKey,
   type Offering,
@@ -71,6 +72,17 @@ describe('the offerings the picker shows (#31 AC 2)', () => {
 
     expect(selected.map(offeringKey)).toEqual(['algebra-1:year', 'kingdom-math:year']);
     expect(findOffering(offerings, 'not-a-class:year')).toBeNull();
+  });
+
+  it('offers none of a closed class’s units, and every open class’s as before (#330)', () => {
+    const algebra = { ...bySlug('algebra-1'), enrolmentUnits: ['year', 'fall'] } as Course;
+    const latin = bySlug('beginner-latin-grades-5-6');
+    const open = [algebra, latin];
+
+    expect(openOfferingsOf([...open, { ...latin, slug: 'closed-latin', closed: true }])).toEqual(
+      offeringsOf(open),
+    );
+    expect(openOfferingsOf([{ ...algebra, closed: true }])).toEqual([]);
   });
 
   /*

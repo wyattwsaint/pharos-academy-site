@@ -9,6 +9,11 @@ import { listAnnouncements } from '../../lib/announcements/store.js';
 import { configuredMailer } from '../../lib/backup/monthly.js';
 import { getDb } from '../../lib/db/client.js';
 import {
+  SUPPORTERS,
+  SUPPORTERS_HEADING,
+  SUPPORTERS_THANKS,
+} from '../../lib/about/supporters.js';
+import {
   CONTACT_METHODS,
   INTERESTS,
   parseVolunteer,
@@ -242,9 +247,52 @@ const ticked = (id: string): boolean => values?.interests.includes(id) ?? false;
       </p>
     </div>
   </section>
+
+  <section class="band thanks" id="supporters" data-section="support-thanks">
+    <div class="wide">
+      <h2>{SUPPORTERS_HEADING}</h2>
+      <p class="sub mt-5">{SUPPORTERS_THANKS}</p>
+      <ul class="thanks-logos mt-7">
+        {
+          SUPPORTERS.map((s) => (
+            <li>
+              <img src={s.logo} alt={s.alt} width={s.width} height={s.height} loading="lazy" />
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
 </BaseLayout>
 
 <style>
+  /* The supporters' thanks (#333). The logo's white ground is blended into the
+     band (multiply) on screen rather than edited in the file. */
+  .thanks {
+    text-align: center;
+  }
+
+  .thanks .sub {
+    max-width: 34rem;
+    margin-inline: auto;
+  }
+
+  .thanks-logos {
+    list-style: none;
+    padding: 0;
+    margin-bottom: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2.5rem;
+  }
+
+  .thanks-logos img {
+    width: 200px;
+    height: auto;
+    mix-blend-mode: multiply;
+  }
+
   .prose {
     display: flex;
     flex-direction: column;

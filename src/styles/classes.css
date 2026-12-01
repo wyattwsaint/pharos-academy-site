@@ -127,6 +127,15 @@
   color: var(--color-ink-2);
 }
 
+/* #329. The office's enrollment note: words, so not colour-only; gold-ink is AA
+   on the card and its open cream. */
+.classcard-trigger .note {
+  display: block;
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--color-gold-ink);
+}
+
 .classcard-trigger:hover .title,
 .classcard-trigger:focus-visible .title,
 .classcard[data-open] .classcard-trigger .title {
@@ -340,6 +349,14 @@
   color: var(--color-ink);
 }
 
+/* #329. Gold-ink is AA on all three light grounds. */
+.coursefact-note {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.9em;
+  color: var(--color-gold-ink);
+}
+
 .coursefull .btn {
   margin-top: 24px;
 }
@@ -379,6 +396,80 @@
   font-size: 13px;
   color: var(--color-ink-2);
   font-variant-numeric: tabular-nums;
+}
+
+/* ---------- highlighted classes (#328) ----------
+   The badge carries words, so the mark is never colour alone. Two states:
+   `classbadge-new` (#328) and `classbadge-closed`, a class closed for this
+   year (#330). */
+
+.classbadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 8px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font: 600 11.5px/1.5 var(--font-sans);
+  letter-spacing: 0.02em;
+}
+
+.classbadge-new {
+  background: var(--color-navy);
+  color: #fff;
+}
+
+.classbadge-closed {
+  background: transparent;
+  color: var(--color-ink-2);
+  border: 1px dashed var(--color-ink-2);
+}
+
+/* In a timetable slot the badge sits between the title and the time. */
+.slot .classbadge {
+  margin: 4px 0 0;
+}
+
+/* Resting only: an opened closed card takes the open card's cream like any
+   other, so the open state is never lost to the closed one. No token matches
+   this shade; cream is the open state's, so it cannot be reused here. */
+.classcard.is-closed:not([data-open]) {
+  background: #f7f3ea;
+}
+
+.classcard.is-closed .title {
+  color: var(--color-ink-2);
+}
+
+.classcard.is-highlighted {
+  box-shadow: inset 4px 0 0 var(--color-navy);
+}
+
+/* The Classes page's box, above every band. */
+.highlightbox {
+  margin: 0 0 40px;
+  padding: 22px 24px;
+  border: 1px solid var(--color-navy);
+  background: #fefcf8;
+}
+
+.highlightbox h2 {
+  font-size: clamp(24px, 3vw, 32px);
+}
+
+.highlightbox ul {
+  list-style: none;
+  padding: 0;
+  margin: 14px 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px 24px;
+}
+
+.highlightbox li span {
+  display: block;
+  font-size: 12.5px;
+  color: var(--color-ink-2);
 }
 
 @media (max-width: 860px) {

@@ -18,6 +18,7 @@ describe('the section order', () => {
   it('is #9 order, with the week and the classes merged', () => {
     expect([...SECTION_ORDER]).toEqual([
       'hero',
+      'highlighted',
       'week',
       'teachers',
       'costs',

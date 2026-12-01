@@ -165,7 +165,9 @@ export function courseJsonLd({ course, rates, instructorName, site }: CourseJson
       price: offer.price,
       priceCurrency: 'USD',
       category: 'Tuition',
-      availability: 'https://schema.org/InStock',
+      // A class closed for this year (#330) stays listed and priced, but is not
+      // on sale; the markup must not say otherwise.
+      availability: course.closed ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
       url,
     }));
 

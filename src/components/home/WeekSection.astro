@@ -1,4 +1,6 @@
 ---
+import ClassBadge from '../classes/ClassBadge.astro';
+import { CLOSED_FOR_YEAR_NOTICE } from '../../lib/courses/closed.js';
 import type { Course } from '../../lib/courses/course.js';
 import { cellMeta } from '../../lib/home/cell-meta.js';
 import {
@@ -92,8 +94,11 @@ function metaFor(entry: ClassEntry): string {
                     <div class:list={['cell', { free: cell.length === 0 }]}>
                       {cell.map((entry) => {
                         const meta = metaFor(entry);
+                        // #330. Outside the trigger, so the button's name stays the class.
+                        const closed = entry.slug ? bySlug.get(entry.slug)?.closed === true : false;
                         return (
                         <div data-disclosure-cell>
+                          {closed && <ClassBadge state="closed" />}
                           <button
                             class="class"
                             type="button"
@@ -107,6 +112,7 @@ function metaFor(entry: ClassEntry): string {
                           </button>
                           <div class="class-panel" id={`class-${entry.id}`} data-disclosure-panel>
                             {entry.description}
+                            {closed && ` ${CLOSED_FOR_YEAR_NOTICE}`}
                           </div>
                         </div>
                         );

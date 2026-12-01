@@ -4,10 +4,13 @@ import type { SchoolDetails } from '../lib/db/schema.js';
 import { BELIEFS_PATH } from '../lib/about/beliefs.js';
 import { SUPPORT_PATH } from '../lib/about/story.js';
 import { TEACH_PATH } from '../lib/teach/teach.js';
+import { TUTORING_PATH } from '../lib/tutoring/tutoring.js';
 import { copyrightYear, telHref } from '../lib/admin/school-details.js';
 import { INQUIRY_HREF } from '../lib/home/sections.js';
 import { NON_DISCRIMINATION_NOTICE, SCHOOL_NAME } from '../lib/site.js';
 import { POLICIES_PATH } from '../lib/policies/views.js';
+import { FOOTER_CREDIT } from '../lib/site-credit.js';
+import MwaForgeWordmark from './MwaForgeWordmark.astro';
 
 /**
  * The public footer: the school's own details, straight out of the one row
@@ -70,6 +73,7 @@ const addressLines = details.address.split('\n').filter(Boolean);
       <div>
         <b>More</b>
         <a href={INQUIRY_HREF}>Ask us about Pharos</a><br />
+        <a href={TUTORING_PATH}>Language Arts tutoring</a><br />
         <a href={BELIEFS_PATH}>Statement of Faith</a><br />
         <a href={POLICIES_PATH}>Policies</a><br />
         <a href={SUPPORT_PATH}>Give and Volunteer</a><br />
@@ -105,6 +109,20 @@ const addressLines = details.address.split('\n').filter(Boolean);
       <p>{NON_DISCRIMINATION_NOTICE.body}</p>
     </section>
 
-    <p class="site-footer-copyright mt-9 text-sm">© {year} {SCHOOL_NAME}</p>
+    {/*
+      The bottom bar (#332): copyright left, the builder's credit right, one
+      row; on a phone the credit wraps under the copyright. The wordmark is
+      decorative, so the name is spoken from an `sr-only` span. Its leading
+      space is inside the span's text, so the link reads `FOOTER_CREDIT.label`
+      ("Website by MWA Forge") without relying on the flex children to join
+      with a space.
+    */}
+    <div class="site-footer-bar mt-9 text-sm">
+      <p class="site-footer-copyright">© {year} {SCHOOL_NAME}</p>
+      <a class="site-footer-credit" href={FOOTER_CREDIT.href} rel="external">
+        <span>{FOOTER_CREDIT.lead}</span><span class="sr-only">{` ${FOOTER_CREDIT.name}`}</span>
+        <MwaForgeWordmark />
+      </a>
+    </div>
   </div>
 </footer>

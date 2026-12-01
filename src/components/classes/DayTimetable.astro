@@ -1,4 +1,5 @@
 ---
+import ClassBadge from './ClassBadge.astro';
 import { ageLine } from '../../lib/courses/ages.js';
 import { priceSummary } from '../../lib/courses/pricing.js';
 import type { RateCard } from '../../lib/money/settings.js';
@@ -115,6 +116,8 @@ const rows = (layout.endMinutes - layout.startMinutes) / STEP;
               }`}
             >
               <span class="slot-title">{course.title}</span>
+              {/* #330. After the title, so the link is named by the class first. */}
+              {course.closed && <ClassBadge state="closed" />}
               <span class="slot-time">{timeLabel(course.start, course.end)}</span>
               <span class="slot-meta">
                 {ageLine(course)} · {priceSummary(course, rates)}

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { SEEDED_SCHOOL_YEAR } from '../src/lib/calendar/year.js';
-import { CATALOGUE } from '../src/lib/courses/catalogue.js';
+import { CATALOGUE, LETTER_OF_THE_WEEK_NOTES } from '../src/lib/courses/catalogue.js';
 import { courseMeetings } from '../src/lib/courses/meetings.js';
 import { coursePrice, priceSummary } from '../src/lib/courses/pricing.js';
 import { SEEDED_MONEY_SETTINGS } from '../src/lib/money/settings.js';
@@ -148,6 +148,10 @@ test.describe('the timetable', () => {
   test('gives the Wednesday 10:40 slot five electives and calls it nothing', async ({ page }) => {
     // AC 4. Oversubscription by design (CONTEXT.md, "clash") — five electives
     // that run in different parts of the year. Never an error, never a warning.
+    test.skip(
+      !!process.env.PLAYWRIGHT_BASE_URL,
+      'counts the seeded timetable; a deployment shows the live classes',
+    );
     await page.setViewportSize(DESKTOP);
     await page.goto('/classes/by-day');
 
@@ -207,6 +211,75 @@ test.describe('the age axis', () => {
     for (const course of CATALOGUE) {
       expect(shownOnce, course.title).toContain(course.slug);
     }
+  });
+});
+
+/** The four the migrations tick "New this term" (#328). */
+const HIGHLIGHTED = [
+  'drawing-and-painting-grades-5-8',
+  'pilgrims-progress-for-kids',
+  'insect-explorers',
+  'what-is-a-community',
+];
+
+test.describe('the classes new this term (#328)', () => {
+  test('are listed in a box at the top, each linking to its own page', async ({ page }) => {
+    await page.goto('/classes');
+    const box = page.getByTestId('highlight-box');
+    await expect(box.getByRole('heading', { name: 'New This Term' })).toBeVisible();
+    const hrefs = await box
+      .getByRole('link')
+      .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
+    expect(hrefs.sort()).toEqual(HIGHLIGHTED.map((slug) => `/classes/${slug}`).sort());
+  });
+
+  test('carry a worded badge in every band they appear in, and no other card does', async ({
+    page,
+  }) => {
+    await page.goto('/classes');
+    const rows = await page.locator('.classcard[data-course]').evaluateAll((nodes) =>
+      nodes.map((node) => ({
+        slug: node.getAttribute('data-course') ?? '',
+        badge: node.querySelector('[data-badge="new"]')?.textContent?.trim() ?? null,
+      })),
+    );
+    for (const row of rows) {
+      if (HIGHLIGHTED.includes(row.slug)) expect(row.badge, row.slug).toContain('New this term');
+      else expect(row.badge, row.slug).toBeNull();
+    }
+    for (const slug of HIGHLIGHTED) expect(rows.some((row) => row.slug === slug), slug).toBe(true);
+  });
+});
+
+test.describe('the enrollment note (#329)', () => {
+  const NOTE = LETTER_OF_THE_WEEK_NOTES.enrolmentNote;
+
+  test('sits under the price on Letter of the Week’s card and no other', async ({ page }) => {
+    await page.goto('/classes');
+    const rows = await page.locator('.classcard[data-course]').evaluateAll((nodes) =>
+      nodes.map((node) => ({
+        slug: node.getAttribute('data-course') ?? '',
+        note: node.querySelector('.note')?.textContent?.trim() ?? null,
+      })),
+    );
+    const slug = LETTER_OF_THE_WEEK_NOTES.slug;
+    expect(rows.some((row) => row.slug === slug)).toBe(true);
+    for (const row of rows) {
+      if (row.slug === slug) expect(row.note, row.slug).toBe(NOTE);
+      else expect(row.note, row.slug).toBeNull();
+    }
+  });
+
+  test('sits in the Cost row of Letter of the Week’s page', async ({ page }) => {
+    await page.goto(`/classes/${LETTER_OF_THE_WEEK_NOTES.slug}`);
+    const cost = page.locator('.coursefact').filter({ has: page.locator('dt', { hasText: 'Cost' }) });
+    await expect(cost.locator('dd')).toContainText(NOTE);
+  });
+
+  test('is on no other class’s page', async ({ page }) => {
+    await page.goto('/classes/algebra-1');
+    await expect(page.locator('.coursefacts')).toBeVisible();
+    await expect(page.locator('.coursefact-note')).toHaveCount(0);
   });
 });
 
@@ -442,6 +515,10 @@ test.describe('the prices', () => {
     // Priced at the seeded rates, which is what the server's database holds
     // until somebody edits the money settings — the same figures the school
     // publishes today (#29).
+    test.skip(
+      !!process.env.PLAYWRIGHT_BASE_URL,
+      'prices the seeded catalogue; a deployment shows the live prices',
+    );
     await page.goto('/classes');
     for (const course of CATALOGUE) {
       await expect(

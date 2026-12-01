@@ -63,7 +63,18 @@ const DRAWING_AND_PAINTING_DESCRIPTION =
  * once per row, because the seed's rule is one rule: a course starts
  * purchasable only as its own shape.
  */
-type SeedCourse = Omit<Course, 'enrolmentUnits' | 'retiredAt' | 'lastEditedBy' | 'lastEditedAt'>;
+type SeedCourse = Omit<
+  Course,
+  | 'enrolmentUnits'
+  | 'retiredAt'
+  | 'highlighted'
+  | 'enrolmentNote'
+  | 'applicationNote'
+  | 'closed'
+  | 'prorate'
+  | 'lastEditedBy'
+  | 'lastEditedAt'
+>;
 
 const SEEDS: readonly SeedCourse[] = [
   {
@@ -691,9 +702,29 @@ export const CATALOGUE: readonly Course[] = SEEDS.map((seed) => ({
   enrolmentUnits: [seed.enrolment],
   // Every seeded class is one the school runs, which is what null says (#263).
   retiredAt: null,
+  // The seed highlights nothing; the spring four are marked by migration 0034.
+  highlighted: false,
+  // The seed writes no enrolment notes; Letter of the Week's land by migration 0035.
+  enrolmentNote: null,
+  applicationNote: null,
+  // Every seeded class is open; the office closes classes in the admin (#330).
+  closed: false,
+  // The seed prorates nothing; Letter of the Week is switched on by migration 0037.
+  prorate: false,
   lastEditedBy: null,
   lastEditedAt: null,
 }));
+
+/**
+ * Letter of the Week's rolling-enrolment notes (#329), written once by
+ * migration 0035. After that they are the office's to edit or clear.
+ */
+export const LETTER_OF_THE_WEEK_NOTES = {
+  slug: 'letter-of-the-week',
+  enrolmentNote: 'New students welcome any time — tuition prorated to the weeks remaining.',
+  applicationNote:
+    'Joining mid-year? The office will confirm your prorated tuition before you pay.',
+} as const;
 
 /** Alphabetical by title — the order the full-descriptions surface reads in. */
 export function byTitle(courses: readonly Course[]): Course[] {

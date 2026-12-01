@@ -155,6 +155,42 @@ export type Course = {
    * this?" is a question the office asks of its own list.
    */
   retiredAt: Date | null;
+  /**
+   * Whether the site highlights this class as new this term (#328) — a badge on
+   * its card, the Classes page's "New This Term" box and the home page's
+   * section. Ticked by the office in the admin, never inferred from `enrolment`
+   * (the billing unit, not a promotion). With none ticked, none of those render.
+   */
+  highlighted: boolean;
+  /**
+   * The enrolment note (#329): a line in the school's voice under the price on
+   * the class card and in the class page's Cost row — e.g. that new students
+   * are welcome any time, prorated to the weeks remaining. Typed by the office;
+   * null renders nothing. Copy only: no price or total reads it.
+   */
+  enrolmentNote: string | null;
+  /**
+   * The application's version of that note (#329), one more line under the
+   * class's day and time on the Apply page — where the office says it will
+   * confirm a prorated amount. Separate from `enrolmentNote` because a family
+   * applying needs to hear who settles the figure; null renders nothing.
+   */
+  applicationNote: string | null;
+  /**
+   * Whether the office has closed this class for this year (#330). A closed
+   * class stays on every public listing, marked as coming back, and the
+   * application offers none of its units. A plain on/off the office clears when
+   * the class reopens — not tied to the school year, never reopened by itself,
+   * and not `retiredAt` (a retired class leaves the public pages entirely).
+   */
+  closed: boolean;
+  /**
+   * Whether a family joining partway through the year pays only for the
+   * meetings still to come (#334). Ticked by the office; off by default. Read
+   * at submission only: what an application owes rests on the meeting counts
+   * frozen onto it (`proration.ts`), never on this flag afterwards.
+   */
+  prorate: boolean;
   /** The stamp: who saved this course last, and when. Null for the seeded rows. */
   lastEditedBy: string | null;
   lastEditedAt: Date | null;

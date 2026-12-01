@@ -12,10 +12,12 @@ import { isConfirmed } from '../../../lib/admin/confirmation.js';
 import { courseFormView } from '../../../lib/admin/course-form.js';
 import {
   courseDeletion,
+  courseSlugFor,
   CUSTOM_TIME,
   emptyFields,
   fieldsOf,
   LABELS,
+  NEW_COURSE_SLUG,
   parseCourse,
   RATE_LABELS,
   UNIT_LABELS,
@@ -49,7 +51,6 @@ import {
 } from '../../../lib/courses/store.js';
 import { getDb } from '../../../lib/db/client.js';
 import { getMoneySettings } from '../../../lib/money/store.js';
-import { slugify } from '../../../lib/people/person.js';
 import { listEveryPerson } from '../../../lib/people/store.js';
 
 /**
@@ -103,7 +104,7 @@ import { listEveryPerson } from '../../../lib/people/store.js';
  * rather than sitting beside them unassociated (#190).
  */
 /** The one slug that is not a course: the add form's address. */
-const NEW = 'new';
+const NEW = NEW_COURSE_SLUG;
 
 /**
  * The one refusal that actually happens here is a duplicate slug: two classes
@@ -266,7 +267,7 @@ if (Astro.request.method === 'POST') {
         try {
           course = course
             ? await saveCourse(db, course.slug, parsed.edit, actor.name)
-            : await createCourse(db, slugFor(parsed.edit.title), parsed.edit, actor.name);
+            : await createCourse(db, courseSlugFor(parsed.edit.title), parsed.edit, actor.name);
           values = fieldsOf(course);
           const result = await revalidateAll({
             origin: revalidationOrigin(Astro.url),
@@ -483,25 +484,19 @@ const FIELDS: {
     rows: 4,
     hint: 'The school writes “None” when there are none — so say something either way.',
   },
+  {
+    name: 'enrolmentNote',
+    type: 'text',
+    optional: true,
+    hint: 'Optional — one line under the price on the class card and class page, e.g. “New students welcome any time — tuition prorated to the weeks remaining.” Leave it empty and nothing shows.',
+  },
+  {
+    name: 'applicationNote',
+    type: 'text',
+    optional: true,
+    hint: 'Optional — one line under the class on the application. Leave it empty and nothing shows. Not shown when “Prorate for late joiners” is ticked: the application shows the meetings remaining itself. Neither note changes a price.',
+  },
 ];
-
-/**
- * The address of a course just added.
- *
- * Derived from the title rather than typed, because a slug is a URL and nobody
- * should have to think about URLs to add a class. Two titles are refused rather
- * than stored: one that slugifies to nothing, which has no page to be reached
- * at, and one that slugifies to `new`, which would be permanently hidden behind
- * this screen's own address.
- */
-function slugFor(title: string): string {
-  const slug = slugify(title);
-  if (!slug) throw new Error('that title has no letters or numbers in it.');
-  if (slug === NEW) {
-    throw new Error('“New” is the address of this form — give the class a fuller title.');
-  }
-  return slug;
-}
 
 /** Which day a warning is about, said the way the timetable says it. */
 function warningLine(warning: ClashWarning): string {
@@ -765,6 +760,48 @@ function warningLine(warning: ClashWarning): string {
         to run and have not staffed: no page invents a name for it, and the Classes list says one is
         wanted. Somebody retired is only here because this class still names them, and while the
         school runs it no page prints their name — pick who is taking it over.
+      </Fragment>
+    </AdminField>
+
+    {
+      /*
+        #328. Ticked, the class gets a "New this term" badge, a place in the
+        Classes page's box at the top and a card on the home page. Unticked
+        everywhere, all three disappear.
+      */
+    }
+    <AdminField
+      name="highlighted"
+      type="checkbox"
+      label={LABELS.highlighted}
+      checked={values.highlighted}
+    />
+
+    {
+      /*
+        #330. Ticked, the class stays listed everywhere with a "Back next year"
+        badge, and the application stops offering it. Untick it when the class
+        reopens; nothing reopens it by itself.
+      */
+    }
+    <AdminField name="closed" type="checkbox" label={LABELS.closed} checked={values.closed}>
+      <Fragment slot="hint">
+        Families still see the class, marked as coming back next year, but cannot choose it on the
+        application. Untick this when the class reopens.
+      </Fragment>
+    </AdminField>
+
+    {
+      /*
+        #334. Ticked, a family applying partway through the year is charged
+        only for the meetings still to come. Applications already sent keep
+        what they were charged whichever way this is set later.
+      */
+    }
+    <AdminField name="prorate" type="checkbox" label={LABELS.prorate} checked={values.prorate}>
+      <Fragment slot="hint">
+        A family applying after the class has started pays only for the meetings left in the year.
+        Applications already sent keep the amount they were given.
       </Fragment>
     </AdminField>
 

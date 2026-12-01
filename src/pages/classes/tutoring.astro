@@ -1,0 +1,91 @@
+---
+import CallToArrange from '../../components/tutoring/CallToArrange.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getSchoolDetails } from '../../lib/admin/school-details.js';
+import { getDb } from '../../lib/db/client.js';
+import { TUTORING_AREAS } from '../../lib/tutoring/tutoring.js';
+
+/**
+ * Private Language Arts tutoring (#331) — a page of its own.
+ *
+ * Linked from the Classes header and the footer, and enumerated in the route
+ * list so the sitemap and `llms.txt` carry it. It is not a course: no age band,
+ * no timetable, no application. The copy is static; the phone is School
+ * details, so the call button follows an admin edit.
+ *
+ * A static page here is served ahead of `/classes/[slug]`, which is why the
+ * course editor refuses a class whose title would take the `tutoring` slug.
+ */
+const db = await getDb();
+const details = await getSchoolDetails(db);
+
+const description =
+  'Private Language Arts tutoring at Pharos Academy for middle- and high-school students: writing, speech, literature and grammar. Call the school to arrange it.';
+---
+
+<BaseLayout details={details} title="Language Arts Tutoring" description={description}>
+  <section class="band band-quiet" data-section="tutoring-header">
+    <div class="wide">
+      <p class="label"><a href="/classes" class="tut-back">Classes</a> · Tutoring</p>
+      <h1 class="mt-4">Private Language Arts Tutoring</h1>
+      <p class="sub mt-5">
+        An experienced English teacher offers private tutoring for middle- and high-school students,
+        in any area of Language Arts.
+      </p>
+      <div class="mt-8">
+        <CallToArrange phone={details.phone} inquiry={false} />
+      </div>
+    </div>
+  </section>
+
+  <section class="band" data-section="tutoring-areas">
+    <div class="wide">
+      <h2>What It Covers</h2>
+      <ul class="tut-areas">
+        {TUTORING_AREAS.map((area) => <li>{area}</li>)}
+      </ul>
+      <p class="mt-6 text-ink-2">
+        Tutoring is separate from our classes. It is not part of the class application.
+      </p>
+    </div>
+  </section>
+
+  <section class="band band-dark" data-section="tutoring-arrange">
+    <div class="wide">
+      <h2>Call to Arrange</h2>
+      <p class="mt-5">Call the school office and we will set it up with you.</p>
+      <div class="mt-6">
+        <CallToArrange phone={details.phone} />
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .tut-back {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .tut-areas {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--color-rule);
+    border: 1px solid var(--color-rule);
+    list-style: none;
+    padding: 0;
+    margin: 28px 0 0;
+  }
+  .tut-areas li {
+    background: var(--color-cream);
+    padding: 26px 22px;
+    font: 400 26px/1.1 var(--font-serif);
+    color: var(--color-navy);
+  }
+  @media (max-width: 640px) {
+    .tut-areas {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>

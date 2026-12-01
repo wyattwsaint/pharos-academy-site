@@ -25,11 +25,20 @@ vocabulary; [`docs/adr/`](adr/) is why things are the way they are.
 separate deploy step, no button, and nothing to run afterwards. The merge train
 (`.github/workflows/automerge.yml`) lands PRs one at a time.
 
-**Migrations are applied by hand, before the deploy that needs them.** The build never
-touches Neon. `vercel env pull .env.local`, then `npm run db:migrate`, then let the deploy
-run. A migration whose rows carry a file — the policies do — needs `npm run db:seed` in
-the same sitting. Getting this backwards deploys green and then serves 500s on every page
-that reads the store. README has the long version.
+**Migrations apply themselves on the first production request after a deploy** (#47). The
+build never touches Neon, so the production server does it: the first request in a process
+that needs the store applies any pending migration before it reads, concurrent requests in
+that process wait for the one run, and a failure fails the request — retried and logged on
+every request until fixed — rather than rendering a half-built page. Separate cold
+processes may run the same migration at once and race on the migrations that
+check-then-act; one request may fail, and the next retries and heals. **Preview deployments
+and local `astro dev` never migrate**: they reach the same Neon endpoint, and an unreviewed
+branch's migration would land on live data. So a Preview of a migration-bearing branch reads
+unmigrated production Neon until the merge, and its store pages may 500 or ISR-cache a
+truncated page. Production needs `VERCEL_ENV` at runtime; absent, the bootstrap is skipped
+with only an info log. `npm run db:migrate` still works by hand. A migration whose rows carry a file — the policies do — still needs
+`npm run db:seed` after it lands. `SKIP_RUNTIME_MIGRATIONS` turns the automatic step off.
+README has the long version.
 
 **The login** is `/admin` on the live site. Accounts are rows in the store, created by
 `npm run db:seed` from the `SEED_*_PASSWORD` variables below; the passwords on the printed
@@ -72,6 +81,7 @@ code.
 | `GMAIL_APP_PASSWORD` | A Google **app password** for that account — sixteen characters, not the mailbox password. The account needs 2-Step Verification switched on before Google will issue one. Spaces in the pasted value are ignored | Same as above |
 | `RESEND_API_KEY` | Sends through Resend instead, once the school's domain is verified. Unused while the Gmail pair is set | No mailer, unless the Gmail pair above is set |
 | `MAIL_FROM` | The address the site sends from. **Required** on the Resend route — a verified sender on the school's domain. **Optional** on Gmail, where it must be an address the mailbox has verified under "Send mail as", and defaults to `GMAIL_USER` | On Gmail, the family sees the `GMAIL_USER` address. On Resend, there is no mailer at all |
+| `SKIP_RUNTIME_MIGRATIONS` | **Optional** opt-out. Set to anything, and the production server no longer applies pending migrations on its first request (#47) — for an environment that must never change the schema itself. Preview and local never migrate anyway | Nothing. Production migrates on first use, which is the default |
 | `ISR_BYPASS_TOKEN` | Lets the admin re-request its own public pages past the CDN cache after a save. **Optional** — the build derives one from the commit if unset, and both halves of one build agree by construction. Vercel requires exactly 32 characters | Nothing. The derived token is used |
 
 ### Set on Vercel by Vercel
@@ -79,6 +89,7 @@ code.
 | Name | What it is |
 | --- | --- |
 | `VERCEL` | Present on every Vercel build and runtime. With `NODE_ENV`, it is what `src/lib/db/client.ts` calls "production" — the state in which the suite's throwaway-database path refuses to start |
+| `VERCEL_ENV` | `production`, `preview` or `development`. Only `production` applies pending migrations on first use (#47); Preview and local share the production database and never migrate |
 | `VERCEL_GIT_COMMIT_SHA` | The commit being deployed. `astro.config.mjs` hashes it into the ISR bypass token |
 | `NODE_ENV` | `production` on a deployment. See `VERCEL` |
 

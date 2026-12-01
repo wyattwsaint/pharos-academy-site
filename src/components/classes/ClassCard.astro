@@ -1,5 +1,7 @@
 ---
+import ClassBadge from './ClassBadge.astro';
 import { ageLine } from '../../lib/courses/ages.js';
+import { CLOSED_FOR_YEAR_NOTICE } from '../../lib/courses/closed.js';
 import type { Course } from '../../lib/courses/course.js';
 import { priceSummary } from '../../lib/courses/pricing.js';
 import type { RateCard } from '../../lib/money/settings.js';
@@ -40,7 +42,19 @@ const { course, idPrefix, rates } = Astro.props;
 const panelId = `${idPrefix}-${course.slug}`;
 ---
 
-<div class="classcard" data-disclosure-cell data-course={course.slug}>
+<div
+  class:list={[
+    'classcard',
+    course.closed ? 'is-closed' : course.highlighted && 'is-highlighted',
+  ]}
+  data-disclosure-cell
+  data-course={course.slug}
+>
+  {
+    /* #328, #330. Outside the trigger, so the button's accessible name stays
+       the class. A closed class is not "new this term", whatever its tick. */
+  }
+  {course.closed ? <ClassBadge state="closed" /> : course.highlighted && <ClassBadge state="new" />}
   <button
     class="classcard-trigger"
     type="button"
@@ -51,10 +65,17 @@ const panelId = `${idPrefix}-${course.slug}`;
     <span class="title">{course.title}</span>
     <span class="when">{course.days.join(' & ')} · {timeLabel(course.start, course.end)}</span>
     <span class="meta">{ageLine(course)} · {priceSummary(course, rates)}</span>
+    {/* #329. The office's words; none written, nothing shown. */}
+    {course.enrolmentNote && <span class="note">{course.enrolmentNote}</span>}
   </button>
 
   <div class="classcard-panel" id={panelId} data-disclosure-panel>
     <p>{course.description}</p>
+    {
+      course.closed && (
+        <p>{CLOSED_FOR_YEAR_NOTICE}</p>
+      )
+    }
     <a class="classcard-more" href={classPath(course.slug)}>
       Everything about {course.title}
     </a>

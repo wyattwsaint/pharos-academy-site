@@ -147,6 +147,27 @@ describe('an application', () => {
     expect(row!.agreedTermsId).toBe(terms.id);
   });
 
+  it('freezes the meeting counts it was priced at, and reads none back as empty (#334)', async () => {
+    const counts = { 'letter-of-the-week:year': { remaining: 16, total: 28 } };
+    await createApplication(
+      db,
+      fields(),
+      { statementVersion: statementVersion(), meetingCounts: counts },
+      new Date('2027-01-10T15:00:00Z'),
+    );
+    await createApplication(
+      db,
+      fields(),
+      { statementVersion: statementVersion() },
+      new Date('2027-01-11T15:00:00Z'),
+    );
+
+    const [none, frozen] = await listApplications(db);
+    expect(frozen!.meetingCounts).toEqual(counts);
+    expect((await getApplication(db, frozen!.id))!.meetingCounts).toEqual(counts);
+    expect(none!.meetingCounts).toEqual({});
+  });
+
   it('reads newest first, the way the inquiries do', async () => {
     const older = new Date('2026-08-01T10:00:00Z');
     const newer = new Date('2026-08-02T10:00:00Z');

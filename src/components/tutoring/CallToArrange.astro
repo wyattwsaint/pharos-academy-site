@@ -1,0 +1,68 @@
+---
+/**
+ * The call to arrange Language Arts tutoring (#331).
+ *
+ * The number is the School details phone, so the office changing it in the
+ * admin changes it here. On a phone, tapping it dials; the number is in the
+ * label so a desktop reader can still see what to dial. The inquiry form is the
+ * optional second route, for a family who would rather write.
+ */
+import { telHref } from '../../lib/admin/school-details.js';
+import { INQUIRY_HREF } from '../../lib/home/sections.js';
+
+interface Props {
+  phone: string;
+  /** Show the inquiry form as a second route. */
+  inquiry?: boolean;
+}
+
+const { phone, inquiry = true } = Astro.props;
+---
+
+<div class="tut-call">
+  <a class="btn gold tut-call-btn" href={telHref(phone)} data-tutoring-call>
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"
+      ><path
+        fill="currentColor"
+        d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"
+      ></path></svg
+    >
+    <span>Call {phone} to arrange</span>
+  </a>
+  {
+    inquiry && (
+      <p class="tut-call-alt">
+        Prefer to write? <a href={INQUIRY_HREF}>Send us a note</a> and we will call you back.
+      </p>
+    )
+  }
+</div>
+
+<style>
+  .tut-call-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 14px 22px;
+    font-size: 16px;
+  }
+  .tut-call-alt {
+    margin-top: 14px;
+    font-size: 15px;
+  }
+  /*
+   * Kept below `.band-dark p` in specificity, so on a navy band the band's own
+   * paragraph and gold link colours apply (beacon.css).
+   */
+  :where(.tut-call-alt) {
+    color: var(--color-ink-2);
+  }
+  @media (max-width: 640px) {
+    .tut-call-btn {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+    }
+  }
+</style>

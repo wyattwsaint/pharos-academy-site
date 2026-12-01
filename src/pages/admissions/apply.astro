@@ -35,8 +35,10 @@ import {
 } from '../../lib/application/agreements.js';
 import {
   clashSentence,
+  isOfferingOfCourse,
   offeringKey,
   offeringsOf,
+  openOfferingsOf,
   title as offeringTitle,
 } from '../../lib/application/offerings.js';
 import { paymentModeOf } from '../../lib/application/lifecycle.js';
@@ -60,9 +62,17 @@ import { SITE_URL } from '../../lib/site.js';
 import { getSchoolYear } from '../../lib/calendar/store.js';
 import {
   americanDateLabel,
+  schoolToday,
   schoolWallClock,
   SEEDED_SCHOOL_YEAR,
 } from '../../lib/calendar/year.js';
+import {
+  chargedForRemaining,
+  countsFor,
+  joinsPartway,
+  proratedLine,
+  stillOffered,
+} from '../../lib/courses/proration.js';
 import { timeLabel } from '../../lib/courses/schedule.js';
 import { listCourses, listEveryCourse } from '../../lib/courses/store.js';
 import { getDb } from '../../lib/db/client.js';
@@ -172,7 +182,15 @@ const payLinks = {
 };
 const settings = await getMoneySettings(db);
 const courses = await listCourses(db);
-const offerings = offeringsOf(courses);
+// Every class but one closed for this year (#330); the picker also drops a
+// prorated one with no meetings left, once the year is known (#334).
+const openOfferings = openOfferingsOf(courses);
+// Every published offering, closed ones too, so the parser can tell a class
+// the family should hear is closed from a key nobody has heard of.
+const published = offeringsOf(courses);
+// Named under the picker (#330, pick A), so a family looking for one of them
+// learns it is coming back rather than that it was never offered.
+const closedCourses = courses.filter((course) => course.closed);
 
 /*
  * The year the clash rule measures against.
@@ -183,6 +201,30 @@ const offerings = offeringsOf(courses);
  * Silence would be the worse failure: no warning reads as "no clash".
  */
 const year = (await getSchoolYear(db)) ?? SEEDED_SCHOOL_YEAR;
+
+/*
+ * Today's meeting counts for every prorated offering (#334, ADR-0026), counted
+ * from the school's own date. The figure each checkbox is priced at, and the
+ * one the POST freezes onto the application — never re-read later.
+ */
+const todayCounts = countsFor(year, published, schoolToday(new Date()));
+// What the picker offers: open, and not a prorated class already over.
+const offerings = stillOffered(openOfferings, todayCounts);
+// One sentence per prorating course, beside the tuition, while one of its
+// offerings is ticked and the family is joining partway (pick A).
+const partwayCourses = [
+  ...new Map(
+    offerings
+      .filter((offering) => joinsPartway(todayCounts[offeringKey(offering)]))
+      .map((offering) => [offering.course.slug, offering.course.title]),
+  ),
+];
+const tickedPartway = (slug: string): boolean =>
+  values.children.some((child) =>
+    child.offeringKeys.some(
+      (key) => isOfferingOfCourse(key, slug) && joinsPartway(todayCounts[key]),
+    ),
+  );
 
 /*
  * The two documents the family agrees to (#71), and only the ones with a file
@@ -286,7 +328,8 @@ const openedInquiry = askedFrom ? await getInquiry(db, askedFrom) : undefined;
 
 if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
-  const parsed = parseApplication(form, offerings, askable);
+  // Recounted here, at submission, rather than trusted from the browser (#334).
+  const parsed = parseApplication(form, published, askable, todayCounts);
   const sending = form.get('intent') === 'send';
 
   values = parsed.values;
@@ -296,6 +339,9 @@ if (Astro.request.method === 'POST') {
   // name". Reporting missing fields against a button that submits nothing is
   // an error message about a form the family is still filling in.
   errors = sending ? parsed.errors : {};
+  // Except that a class closed for this year (#330) was just taken off the
+  // family's list, and they hear why on a check as much as on a send.
+  if (!sending && parsed.closed.length > 0) errors = { classes: parsed.errors.classes };
 
   if (sending && Object.keys(errors).length === 0) {
     /*
@@ -327,6 +373,9 @@ if (Astro.request.method === 'POST') {
          * inquiry" and never "arrived carrying this".
          */
         inquiryId: openedInquiry?.id ?? null,
+        // The server's counts, frozen: every later recompute prices from these
+        // and never from the calendar on the day it is read (#334, ADR-0026).
+        meetingCounts: parsed.meetingCounts,
         // The gate means an unanswered method cannot reach here; if one ever
         // does, the unstated fallback reads as a check and the office watches
         // the post, which is what it did before anybody was asked (#219).
@@ -361,7 +410,7 @@ if (Astro.request.method === 'POST') {
     const applied = agreed ?? settings;
     const submission = {
       values,
-      cost: applicationCost(values, offerings, applied),
+      cost: applicationCost(values, offerings, applied, parsed.meetingCounts),
       settings: applied,
       // Read back including this application, so the count in the email is the
       // count Jill would see on the admin screen a second later — deduplicated,
@@ -620,7 +669,7 @@ const NEEDED: { field: ErrorField; href: string; label: string }[] = [
   { field: 'paymentMethod', href: '#apply-payment-method', label: 'How you are planning to pay' },
 ];
 
-const cost = applicationCost(values, offerings, settings);
+const cost = applicationCost(values, offerings, settings, todayCounts);
 
 /**
  * What the browser is handed, and the whole of it (ADR-0019).
@@ -1314,14 +1363,18 @@ const description =
                     </p>
                   ) : (
                     <ul class="offerings">
-                      {offerings.map((offering, at) => (
+                      {offerings.map((offering, at) => {
+                        const counts = todayCounts[offeringKey(offering)];
+                        const partway = counts && joinsPartway(counts) ? counts : null;
+                        return (
                         <li>
                           <label class="check">
                             <input
                               type="checkbox"
                               name={`child-${index}-classes`}
                               value={offeringKey(offering)}
-                              data-price={offeringPrice(offering, settings)}
+                              data-price={offeringPrice(offering, settings, counts)}
+                              data-partway={partway ? offering.course.slug : undefined}
                               checked={childAt(index).offeringKeys.includes(offeringKey(offering))}
                               aria-describedby={errors.classes ? 'apply-classes-error' : undefined}
                               autofocus={focus === 'classes' && index === 0 && at === 0}
@@ -1332,11 +1385,41 @@ const description =
                                 {offering.course.days.join(' and ')},{' '}
                                 {timeLabel(offering.course.start, offering.course.end)}
                               </span>
+                              {/* #334, pick A. The share this family pays, live. */}
+                              {partway && (
+                                <span class="offering-note" data-prorated-line>
+                                  {proratedLine(offering, offeringPrice(offering, settings), partway)}
+                                </span>
+                              )}
+                              {/*
+                                #329. The office's application note; none, nothing.
+                                Not on a prorating course (#334): the price is
+                                the prorated one already, nothing to confirm.
+                              */}
+                              {offering.course.applicationNote && !offering.course.prorate && (
+                                <span class="offering-note">
+                                  {offering.course.applicationNote}
+                                </span>
+                              )}
                             </span>
                           </label>
                         </li>
-                      ))}
+                        );
+                      })}
                     </ul>
+                  )}
+                  {/* #330, pick A. Plain text, nothing to tick, scripting on or off. */}
+                  {closedCourses.length > 0 && (
+                    <div class="closed-courses" data-closed-courses>
+                      <p>
+                        <span aria-hidden="true">↻</span> Back next year, not open this year:
+                      </p>
+                      <ul>
+                        {closedCourses.map((course) => (
+                          <li>{course.title}</li>
+                        ))}
+                      </ul>
+                    </div>
                   )}
                 </fieldset>
 
@@ -1501,6 +1584,16 @@ const description =
                 </span>
                 <span>
                   Tuition — one payment, upfront<span data-credit>{creditNote}</span>
+                  {/* #334, pick A. Shown while a prorated class of this course is ticked. */}
+                  {partwayCourses.map(([slug, title]) => (
+                    <span
+                      class="offering-note"
+                      data-charged-partway={slug}
+                      hidden={!tickedPartway(slug)}
+                    >
+                      {chargedForRemaining(title)}
+                    </span>
+                  ))}
                 </span>
               </li>
               <li class="due" aria-live="polite">
@@ -2393,6 +2486,26 @@ const description =
   }
 </script>
 
+<script>
+  /*
+    #334, pick A. The tuition line's "charged only for the meetings remaining"
+    sentence follows the boxes: shown while any box for that course, joined
+    partway, is ticked. The server renders the same rule for the first paint.
+  */
+  const syncPartway = (): void => {
+    const ticked = new Set(
+      [...document.querySelectorAll<HTMLInputElement>('input[data-partway]')]
+        .filter((box) => box.checked && !box.disabled)
+        .map((box) => box.dataset.partway),
+    );
+    document.querySelectorAll<HTMLElement>('[data-charged-partway]').forEach((line) => {
+      line.hidden = !ticked.has(line.dataset.chargedPartway);
+    });
+  };
+  document.addEventListener('change', syncPartway);
+  syncPartway();
+</script>
+
 <style>
   /*
     The outcome line. Colour is not the only signal — the words say what
@@ -2561,6 +2674,31 @@ const description =
   .hint {
     display: block;
     color: var(--color-ink-2);
+  }
+
+  /* #329. Words, not colour alone; gold-ink is AA on the form's light grounds. */
+  .offering-note {
+    display: block;
+    margin-top: 0.2rem;
+    font-size: 0.92em;
+    color: var(--color-gold-ink);
+  }
+
+  /* #330, pick A. The classes closed for this year, under the boxes. */
+  .closed-courses {
+    margin-top: 14px;
+    font-size: 13.5px;
+    color: var(--color-ink-2);
+  }
+
+  .closed-courses ul {
+    list-style: none;
+    padding: 0;
+    margin: 6px 0 0;
+  }
+
+  .closed-courses li {
+    padding: 2px 0;
   }
 
   .hint {

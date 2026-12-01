@@ -1,8 +1,18 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-import { APPLICATION_PATH, FAITH_QUESTIONS, faithKey } from '../src/lib/application/application.js';
+import {
+  APPLICATION_PATH,
+  FAITH_QUESTIONS,
+  faithKey,
+  offeringPrice,
+} from '../src/lib/application/application.js';
+import { offeringKey, offeringsOf } from '../src/lib/application/offerings.js';
 import { REFERENCE_SHAPE } from '../src/lib/application/reference.js';
+import { schoolToday, SEEDED_SCHOOL_YEAR } from '../src/lib/calendar/year.js';
+import { CATALOGUE, LETTER_OF_THE_WEEK_NOTES } from '../src/lib/courses/catalogue.js';
+import { chargedForRemaining, countsFor, joinsPartway, proratedLine } from '../src/lib/courses/proration.js';
+import { SEEDED_MONEY_SETTINGS } from '../src/lib/money/settings.js';
 import { AXE_TAGS, describeViolation } from './axe.js';
 import { fillContactDetails } from './contact-details.js';
 import { previewTotals } from './preview.js';
@@ -1409,3 +1419,82 @@ test.describe('the application page without scripting', () => {
     await expect(page.locator('[data-outcome="received"]')).toBeVisible();
   });
 });
+
+/**
+ * #329 and #334: Letter of the Week prorates (migration 0037), so the office's
+ * "will confirm" note gives way to the prorated line — the meetings remaining
+ * of the meetings in all — rendered by the server so scripting off reads it
+ * too, and no other class carries either.
+ *
+ * The expectation is computed, not pinned: the seeded year and today's school
+ * date through the same `countsFor` and `proratedLine` the page calls, at the
+ * seeded rates, so the spec holds on any day. Before the first meeting there
+ * is no line at all (full price), and once the last is over the class is not
+ * offered.
+ */
+const LETTER = (() => {
+  const offerings = offeringsOf(CATALOGUE)
+    .filter((offering) => offering.course.slug === LETTER_OF_THE_WEEK_NOTES.slug)
+    .map((offering) => ({ ...offering, course: { ...offering.course, prorate: true } }));
+  const counts = countsFor(SEEDED_SCHOOL_YEAR, offerings, schoolToday(new Date()));
+  return offerings.map((offering) => {
+    const partway = counts[offeringKey(offering)];
+    return {
+      key: offeringKey(offering),
+      line:
+        partway && joinsPartway(partway)
+          ? proratedLine(offering, offeringPrice(offering, SEEDED_MONEY_SETTINGS), partway)
+          : null,
+    };
+  });
+})();
+
+for (const javaScriptEnabled of [true, false]) {
+  const scripting = javaScriptEnabled ? 'on' : 'off';
+  test.describe(`the prorated class with scripting ${scripting} (#329, #334)`, () => {
+    test.use({ javaScriptEnabled });
+
+    test('says the meetings remaining under Letter of the Week, and nothing under any other class', async ({
+      page,
+    }) => {
+      await page.goto(APPLICATION_PATH);
+      const rows = await page
+        .locator('ul.offerings')
+        .first()
+        .locator('li')
+        .evaluateAll((nodes) =>
+          nodes.map((node) => ({
+            key: node.querySelector('input')?.getAttribute('value') ?? '',
+            note: node.querySelector('.offering-note')?.textContent?.trim() ?? null,
+          })),
+        );
+      for (const row of rows) {
+        const letter = LETTER.find((one) => one.key === row.key);
+        // #329's office note never shows on a prorating course.
+        expect(row.note, row.key).not.toBe(LETTER_OF_THE_WEEK_NOTES.applicationNote);
+        if (letter?.line) expect(row.note, row.key).toBe(letter.line);
+        else expect(row.note, row.key).toBeNull();
+      }
+    });
+
+    test('adds the tuition sentence only while Letter of the Week is ticked', async ({ page }) => {
+      const partway = LETTER.find((one) => one.line !== null);
+      test.skip(!partway, 'Letter of the Week is not partway through today: no sentence to show.');
+
+      const sentence = page.locator(`[data-charged-partway="${LETTER_OF_THE_WEEK_NOTES.slug}"]`);
+      const course = CATALOGUE.find((one) => one.slug === LETTER_OF_THE_WEEK_NOTES.slug)!;
+      await page.goto(APPLICATION_PATH);
+      await expect(sentence).toBeHidden();
+      // With scripting off the sentence follows the boxes on the round trip,
+      // which the other checks in this file already cover; here, the live page.
+      test.skip(!javaScriptEnabled, 'The sentence is toggled by script; off, it waits for a check.');
+
+      const box = page.locator(`input[name="child-0-classes"][value="${partway!.key}"]`);
+      await box.check();
+      await expect(sentence).toBeVisible();
+      await expect(sentence).toHaveText(chargedForRemaining(course.title));
+      await box.uncheck();
+      await expect(sentence).toBeHidden();
+    });
+  });
+}

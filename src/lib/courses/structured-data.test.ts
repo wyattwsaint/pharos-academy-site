@@ -196,6 +196,13 @@ describe('what a class costs', () => {
     }
   });
 
+  // #330. Still listed, still priced, but not something a family can buy this year.
+  it('does not advertise a class closed for this year as available', () => {
+    const course = { ...courseNamed('algebra-1'), closed: true };
+    const offers = (courseJsonLd({ course, rates, site: SITE }) as Record<string, any>).offers;
+    expect(offers[0].availability).toBe('https://schema.org/OutOfStock');
+  });
+
   it('prices a block flat, as the page does', () => {
     const offers = nodeFor('pilgrims-progress-for-kids').offers;
     expect(offers[0].price).toBe(coursePrice(courseNamed('pilgrims-progress-for-kids'), rates).flat);

@@ -1,9 +1,14 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
+import { LABELS } from '../src/lib/admin/courses.js';
+import { FAITH_QUESTIONS, faithKey } from '../src/lib/application/application.js';
 import { fullDateLabel, SEEDED_SCHOOL_YEAR, trackColumn } from '../src/lib/calendar/year.js';
 import { CATALOGUE } from '../src/lib/courses/catalogue.js';
 import { timeLabel } from '../src/lib/courses/schedule.js';
 import { clashWarnings, meetingSlots, runningTracks } from '../src/lib/courses/slots.js';
+import { AXE_TAGS, describeViolation } from './axe.js';
+import { fillContactDetails } from './contact-details.js';
 import { signIn, SUITE_RETIRED_COURSE } from './suite-admin.js';
 import { ensureUnstaffedCourse, UNSTAFFED } from './unstaffed-course.js';
 
@@ -241,6 +246,185 @@ test.describe('saving a class', () => {
     await expect(page.locator(`.coursefull[data-course="${SUBJECT.slug}"]`)).not.toContainText(
       MARKER,
     );
+  });
+
+  test('keeps a highlighted class highlighted through a save (#328)', async ({ page }) => {
+    /*
+     * The box is only on the form if the form draws it: without it every save
+     * of a spring class would post no `highlighted` and quietly clear it. A
+     * spring class saved untouched, so the public specs' count never moves.
+     */
+    await page.goto('/admin/courses/insect-explorers');
+    const box = page.getByRole('checkbox', { name: 'New this term' });
+    await expect(box).toBeChecked();
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByTestId('save-banner')).toHaveAttribute('data-ok', 'true');
+
+    await page.goto('/admin/courses/insect-explorers');
+    await expect(box).toBeChecked();
+    await page.goto(`/admin/courses/${SUBJECT.slug}`);
+    await expect(page.getByRole('checkbox', { name: 'New this term' })).not.toBeChecked();
+  });
+
+  test('writes an enrollment note onto the class page, and clears it (#329)', async ({ page }) => {
+    /*
+     * The subject course, which carries no note, so the public specs' "only
+     * Letter of the Week" never sees this one: written, read, cleared, read.
+     */
+    const NOTE = 'Edited by the suite — join any time.';
+    await page.goto(`/admin/courses/${SUBJECT.slug}`);
+    await expect(page.locator('#enrolmentNote')).toHaveValue('');
+    await page.locator('#enrolmentNote').fill(NOTE);
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByTestId('save-banner')).toHaveAttribute('data-ok', 'true');
+
+    await page.goto(`/classes/${SUBJECT.slug}`);
+    await expect(page.locator('.coursefact-note')).toHaveText(NOTE);
+
+    await page.goto(`/admin/courses/${SUBJECT.slug}`);
+    await expect(page.locator('#enrolmentNote')).toHaveValue(NOTE);
+    await page.locator('#enrolmentNote').fill('');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByTestId('save-banner')).toHaveAttribute('data-ok', 'true');
+
+    await page.goto(`/classes/${SUBJECT.slug}`);
+    await expect(page.locator('.coursefacts')).toBeVisible();
+    await expect(page.locator('.coursefact-note')).toHaveCount(0);
+  });
+
+  test('saves the prorate box, and clears it (#334)', async ({ page }) => {
+    /*
+     * The subject course, which does not prorate, ticked and unticked in a
+     * `finally`: the application specs read this same database and expect
+     * Letter of the Week to be the only prorating class.
+     */
+    const box = page.getByLabel(LABELS.prorate);
+    await page.goto(`/admin/courses/${SUBJECT.slug}`);
+    await expect(box).not.toBeChecked();
+    try {
+      await box.check();
+      await page.getByRole('button', { name: 'Save' }).click();
+      await expect(page.getByTestId('save-banner')).toHaveAttribute('data-ok', 'true');
+
+      await page.goto(`/admin/courses/${SUBJECT.slug}`);
+      await expect(box).toBeChecked();
+    } finally {
+      await page.goto(`/admin/courses/${SUBJECT.slug}`);
+      await box.uncheck();
+      await page.getByRole('button', { name: 'Save' }).click();
+      await expect(page.getByTestId('save-banner')).toHaveAttribute('data-ok', 'true');
+    }
+
+    await page.goto(`/admin/courses/${SUBJECT.slug}`);
+    await expect(box).not.toBeChecked();
+  });
+
+  test('closes a class for the year, and the application offers none of it (#330)', async ({
+    page,
+    browser,
+  }) => {
+    /*
+     * The subject course, closed and reopened in a `finally`: the public specs
+     * read this same database, and a class left closed would vanish from the
+     * application under them.
+     */
+    const KEY = `${SUBJECT.slug}:${SUBJECT.enrolmentUnits[0]}`;
+    const box = page.getByRole('checkbox', { name: 'Closed for this year' });
+    try {
+      await page.goto(`/admin/courses/${SUBJECT.slug}`);
+      await expect(box).not.toBeChecked();
+      await box.check();
+      await page.getByRole('button', { name: 'Save' }).click();
+      await expect(page.getByTestId('save-banner')).toHaveAttribute('data-ok', 'true');
+
+      // Axe on every page the closed state draws on, while it is drawn.
+      const axeClean = async () => {
+        const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+        expect(violations.map(describeViolation)).toEqual([]);
+      };
+
+      await page.goto('/classes');
+      await expect(
+        page.locator(`.classcard[data-course="${SUBJECT.slug}"] [data-badge="closed"]`),
+      ).toHaveCount(1);
+      await axeClean();
+
+      await page.goto('/classes/by-day');
+      await expect(
+        page.locator(`.slot[data-course="${SUBJECT.slug}"] [data-badge="closed"]`).first(),
+      ).toBeVisible();
+      await axeClean();
+
+      await page.goto(`/classes/${SUBJECT.slug}`);
+      await expect(page.locator('[data-badge="closed"]').first()).toBeVisible();
+      await axeClean();
+
+      await page.goto('/admissions/apply');
+      await expect(page.locator(`input[value^="${SUBJECT.slug}:"]`)).toHaveCount(0);
+      // Pick A: named under the picker as coming back, with nothing to tick.
+      const comingBack = page.locator('[data-closed-courses]').first();
+      await expect(comingBack).toContainText('Back next year, not open this year');
+      await expect(comingBack.locator('li', { hasText: SUBJECT.title })).toHaveCount(1);
+      await expect(comingBack.locator('input')).toHaveCount(0);
+      await axeClean();
+
+      // A key posted anyway — a stale tab, a hand-made form — is dropped and named.
+      const unscripted = await browser.newContext({ javaScriptEnabled: false });
+      try {
+        const served = await unscripted.newPage();
+        await served.goto('/admissions/apply');
+        await served.fill('input[name="child-0-name"]', 'Suite Child');
+        const update = served.getByRole('button', { name: 'Update the totals' });
+        await update.evaluate((button, key) => {
+          const input = document.createElement('input');
+          input.type = 'checkbox';
+          input.name = 'child-0-classes';
+          input.value = key;
+          input.checked = true;
+          (button as HTMLButtonElement).form!.append(input);
+        }, KEY);
+        await update.click();
+        await expect(served.getByText('is not open this year').first()).toBeVisible();
+
+        // And on Send: an otherwise sendable application naming the closed
+        // class is refused with the same notice, and nothing is received.
+        await served.goto('/admissions/apply');
+        for (const question of FAITH_QUESTIONS) {
+          await served.check(`input[name="${faithKey('Father', question.id)}"][value="yes"]`);
+        }
+        await served.fill('#apply-family-name', 'Suite Family');
+        await served.fill('#apply-email', 'suite-family@example.com');
+        await fillContactDetails(served);
+        await served.fill('#apply-child-0-name', 'Suite Child');
+        await served.fill('#apply-child-0-age', '13');
+        await served.check('input[name="child-0-classes"][value="algebra-1:year"]');
+        for (const slug of ['code-of-conduct', 'handbook']) {
+          await served.check(`[data-agreement="${slug}"] input[value="yes"]`);
+        }
+        const online = served.locator('[data-payment-method] input[value="online"]');
+        if ((await online.count()) > 0) await online.check();
+        const send = served.getByRole('button', { name: 'Send the application' });
+        await send.evaluate((button, key) => {
+          const input = document.createElement('input');
+          input.type = 'checkbox';
+          input.name = 'child-0-classes';
+          input.value = key;
+          input.checked = true;
+          (button as HTMLButtonElement).form!.append(input);
+        }, KEY);
+        // `force`: the server-rendered button may still carry aria-disabled.
+        await send.click({ force: true });
+        await expect(served.getByText('is not open this year').first()).toBeVisible();
+        await expect(served.locator('[data-outcome="received"]')).toHaveCount(0);
+      } finally {
+        await unscripted.close();
+      }
+    } finally {
+      await page.goto(`/admin/courses/${SUBJECT.slug}`);
+      await box.uncheck();
+      await page.getByRole('button', { name: 'Save' }).click();
+      await expect(page.getByTestId('save-banner')).toHaveAttribute('data-ok', 'true');
+    }
   });
 
   test('saves a class with no instructor, and the list says one is wanted', async ({ page }) => {

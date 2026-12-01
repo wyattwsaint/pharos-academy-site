@@ -691,6 +691,41 @@ This narrows one consequence of ADR-0004, which said the foreign key made a cour
 instructor impossible. The rest of that decision stands: one list, an instructor derived
 from the catalogue, and no course naming somebody who is not a person.
 
+### highlighted course
+
+A course the **office has ticked** in Admin › Courses so the site draws attention
+to it (#328). Shown publicly as **"New this term"**: a badge on its card, a place
+in the Classes page's "New This Term" box and a card in the home page's section.
+With none ticked, none of those render. The words are term-neutral on purpose:
+next term's classes need a tick, not a code change.
+
+A stored office flag, never inferred. Not the **enrolment unit** — a Spring course
+is a billing shape, not a promotion, and a highlighted course can be any unit.
+
+Not: "spring class", "featured", "new course" as a stored state.
+
+### closed for this year
+
+A course the **office has switched off** for enrolment this year in Admin ›
+Courses (#330). A plain on/off flag the office clears when enrolment reopens: it
+is **not tied to the school year** and is **never reopened automatically** at the
+rollover.
+
+A closed course **stays listed everywhere** — every Classes page view, its class
+page, the home timetable, the structured data — with a **"Back next year"** badge
+and, in the school's voice, that the school plans to offer it again. The
+application **offers none of its enrolment units**, scripting on or off, and names
+it under the picker as back next year. A re-rendered form that had it ticked drops
+it and tells the family why; a submission naming it is refused. A closed course is
+never also shown as **highlighted**.
+
+Not **retired**: a retired course comes off the listings and the timetable; a
+closed one stays on them. Not the **enrolment unit** — year, fall, spring and
+block are the billing shape, not an open/closed state, and are never repurposed
+for this.
+
+Not: "cancelled" (it is coming back), "full", "paused", "inactive".
+
 ### retired
 
 A **course** or a **person** the school is not currently running or listing, but

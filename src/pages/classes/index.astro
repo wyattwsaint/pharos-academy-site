@@ -4,9 +4,10 @@ import ClassesHeader from '../../components/classes/ClassesHeader.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getSchoolDetails } from '../../lib/admin/school-details.js';
 import { ageLine, coursesByBand, hasNumericAges } from '../../lib/courses/ages.js';
+import { highlightedCourses } from '../../lib/courses/highlights.js';
 import { listCourses } from '../../lib/courses/store.js';
 import { courseListJsonLd } from '../../lib/courses/structured-data.js';
-import { viewFor } from '../../lib/courses/views.js';
+import { classPath, viewFor } from '../../lib/courses/views.js';
 import { getDb } from '../../lib/db/client.js';
 import { getMoneySettings } from '../../lib/money/store.js';
 import { SITE_URL } from '../../lib/site.js';
@@ -43,6 +44,7 @@ const courses = await listCourses(db);
 // its own copy of the school’s hourly rate (#29 AC 1).
 const { rates } = await getMoneySettings(db);
 const bands = coursesByBand(courses);
+const highlighted = highlightedCourses(courses);
 
 /*
  * The classes this page lists, as a list of their own pages (#151).
@@ -74,6 +76,33 @@ const jsonLd = [
 
   <section class="band" data-section="by-age">
     <div class="wide">
+      {
+        /*
+          #328. The classes the office ticked "New this term", each a link to
+          its own page, above every band so nobody has to find them in one.
+          Nothing ticked, no box: never an empty one or a heading on its own.
+        */
+      }
+      {
+        highlighted.length > 0 && (
+          <aside class="highlightbox" aria-labelledby="highlightbox-heading" data-testid="highlight-box">
+            <h2 id="highlightbox-heading">
+              <span aria-hidden="true">✦</span> New This Term
+            </h2>
+            <ul>
+              {highlighted.map((course) => (
+                <li>
+                  <a href={classPath(course.slug)}>{course.title}</a>
+                  <span>
+                    {course.days.join(' & ')} · {ageLine(course)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </aside>
+        )
+      }
+
       <nav class="bandjump" aria-label="Jump to an age band">
         {bands.map(({ band }) => <a href={`#${band.id}`}>{band.label}</a>)}
       </nav>
