@@ -39,3 +39,9 @@ logs/
 prototypes/src/audit/*.png
 # vendored axe-core, fetched not authored
 prototypes/src/axe.min.js
+
+# project-installed agent skills (npx skills add): local tooling, not site code
+.agents/
+.claude/skills/
+.claude/scheduled_tasks.lock
+skills-lock.json
