@@ -16,6 +16,7 @@ import {
   type VolunteerErrors,
   type VolunteerFields,
 } from '../../lib/volunteer/volunteer.js';
+import { SUPPORTERS, protoVariant } from '../../lib/prototype-supporters.js';
 
 /**
  * Support the school — giving, volunteering, and what is being raised for now
@@ -97,6 +98,9 @@ const typed = (field: keyof VolunteerFields): string => {
   return typeof value === 'string' ? value : '';
 };
 const ticked = (id: string): boolean => values?.interests.includes(id) ?? false;
+
+// PROTOTYPE (#333): which supporters section to show, if any.
+const proto = protoVariant(Astro.url);
 ---
 
 <BaseLayout details={details} title="Give and volunteer" description={description}>
@@ -110,6 +114,29 @@ const ticked = (id: string): boolean => values?.interests.includes(id) ?? false;
       </p>
     </div>
   </section>
+
+  {
+    proto === 'c' && (
+      <section class="band thanks-c" id="supporters" data-section="support-thanks">
+        <div class="wide thanks-c-grid">
+          <ul class="thanks-c-logos">
+            {SUPPORTERS.map((s) => (
+              <li>
+                <img src={s.logo} alt={`${s.name} logo`} width={s.width} height={s.height} />
+              </li>
+            ))}
+          </ul>
+          <div>
+            <p class="label">With gratitude</p>
+            <h2 class="mt-4">Thank you to our supporters</h2>
+            <p class="sub mt-5">
+              Pharos is grateful to the friends who stand with us.
+            </p>
+          </div>
+        </div>
+      </section>
+    )
+  }
 
   <section class="band" id="giving" data-section="support-giving">
     <div class="wide">
@@ -127,6 +154,21 @@ const ticked = (id: string): boolean => values?.interests.includes(id) ?? false;
             <a href={`${NEWS_PATH}#${latest.slug}`}>{latest.headline}</a> is the most recent thing
             posted.
           </p>
+        )
+      }
+      {
+        proto === 'b' && (
+          <div class="thanks-b mt-8" id="supporters" data-section="support-thanks">
+            <h3>With thanks</h3>
+            <ul class="thanks-b-list">
+              {SUPPORTERS.map((s) => (
+                <li>
+                  <img src={s.logo} alt={`${s.name} logo`} width={s.width} height={s.height} />
+                  <p>Thank you to {s.name} for supporting Pharos Academy.</p>
+                </li>
+              ))}
+            </ul>
+          </div>
         )
       }
     </div>
@@ -242,9 +284,121 @@ const ticked = (id: string): boolean => values?.interests.includes(id) ?? false;
       </p>
     </div>
   </section>
+
+  {
+    proto === 'a' && (
+      <section class="band thanks-a" id="supporters" data-section="support-thanks">
+        <div class="wide">
+          <p class="label">Thank you</p>
+          <h2 class="mt-4">Thank you to our supporters</h2>
+          <p class="sub mt-5">We are grateful to everyone who helps Pharos Academy grow.</p>
+          <ul class="thanks-a-logos mt-7">
+            {SUPPORTERS.map((s) => (
+              <li>
+                <img src={s.logo} alt={`${s.name} logo`} width={s.width} height={s.height} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    )
+  }
 </BaseLayout>
 
 <style>
+  /* PROTOTYPE (#333): the three supporters sections. The logo's white ground
+     is blended into the band (multiply) rather than edited in the file. */
+  .thanks-a {
+    text-align: center;
+  }
+
+  .thanks-a .sub {
+    max-width: 34rem;
+    margin-inline: auto;
+  }
+
+  .thanks-a-logos,
+  .thanks-b-list,
+  .thanks-c-logos {
+    list-style: none;
+    padding: 0;
+    margin-bottom: 0;
+  }
+
+  .thanks-a-logos {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2.5rem;
+  }
+
+  .thanks-a-logos img {
+    width: 200px;
+    height: auto;
+    mix-blend-mode: multiply;
+  }
+
+  .thanks-b {
+    max-width: 46rem;
+    border-top: 1px solid var(--color-rule);
+    padding-top: 1.75rem;
+  }
+
+  .thanks-b h3 {
+    font-size: 1.6rem;
+  }
+
+  .thanks-b-list {
+    margin-top: 1rem;
+  }
+
+  .thanks-b-list li {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+  }
+
+  .thanks-b-list img {
+    width: 96px;
+    height: auto;
+    flex: none;
+    mix-blend-mode: multiply;
+  }
+
+  .thanks-b-list p {
+    margin: 0;
+    color: var(--color-ink-2);
+  }
+
+  .thanks-c {
+    background: white;
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .thanks-c-grid {
+    display: grid;
+    gap: 2rem;
+    align-items: center;
+  }
+
+  @media (min-width: 44rem) {
+    .thanks-c-grid {
+      grid-template-columns: auto 1fr;
+      gap: 4rem;
+    }
+  }
+
+  .thanks-c-logos {
+    margin: 0;
+  }
+
+  .thanks-c-logos img {
+    width: 280px;
+    max-width: 100%;
+    height: auto;
+    display: block;
+  }
+
   .prose {
     display: flex;
     flex-direction: column;
