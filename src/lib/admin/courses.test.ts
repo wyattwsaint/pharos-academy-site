@@ -89,7 +89,33 @@ describe('the course form', () => {
       prerequisites: 'None (just a curious mind)',
       instructorSlug: 'angela-fecteau',
       highlighted: false,
+      enrolmentNote: null,
+      applicationNote: null,
     });
+  });
+
+  it('keeps typed enrolment notes, and reads blank ones as none (#329)', () => {
+    const noted = parseCourse(
+      postedCourse({
+        enrolmentNote: '  Join any time.  ',
+        applicationNote: 'The office will confirm your amount.',
+      }),
+      CONTEXT,
+    );
+    expect(noted.errors).toEqual({});
+    expect(noted.edit.enrolmentNote).toBe('Join any time.');
+    expect(noted.edit.applicationNote).toBe('The office will confirm your amount.');
+
+    const cleared = parseCourse(postedCourse({ enrolmentNote: '   ' }), CONTEXT).edit;
+    expect(cleared.enrolmentNote).toBeNull();
+    expect(cleared.applicationNote).toBeNull();
+  });
+
+  it('shows a course’s enrolment notes in the form, and none as blank (#329)', () => {
+    const course = { ...CATALOGUE[0]!, enrolmentNote: 'Join any time.', applicationNote: null };
+    expect(fieldsOf(course).enrolmentNote).toBe('Join any time.');
+    expect(fieldsOf(course).applicationNote).toBe('');
+    expect(emptyFields().enrolmentNote).toBe('');
   });
 
   it('highlights a class only when the box is ticked (#328)', () => {

@@ -61,6 +61,9 @@ export type CourseFields = {
   instructorSlug: string;
   /** The "New this term" box (#328): ticked or not, never typed. */
   highlighted: boolean;
+  /** The enrolment notes (#329): typed by the office, blank meaning none. */
+  enrolmentNote: string;
+  applicationNote: string;
 };
 
 export type CourseErrors = Partial<Record<keyof CourseFields, string>>;
@@ -165,6 +168,8 @@ export const LABELS: Record<keyof CourseFields, string> = {
   prerequisites: 'Prerequisites',
   instructorSlug: 'Instructor',
   highlighted: 'New this term',
+  enrolmentNote: 'Enrollment note',
+  applicationNote: 'Application note',
 };
 
 /**
@@ -289,6 +294,8 @@ export function emptyFields(): CourseFields {
     prerequisites: '',
     instructorSlug: '',
     highlighted: false,
+    enrolmentNote: '',
+    applicationNote: '',
   };
 }
 
@@ -321,6 +328,8 @@ export function fieldsOf(course: Course): CourseFields {
     prerequisites: course.prerequisites,
     instructorSlug: course.instructorSlug ?? '',
     highlighted: course.highlighted,
+    enrolmentNote: course.enrolmentNote ?? '',
+    applicationNote: course.applicationNote ?? '',
   };
 }
 
@@ -352,6 +361,8 @@ export function parseCourse(form: FormData, context: CourseContext): ParsedCours
     prerequisites: text(form, 'prerequisites'),
     instructorSlug: text(form, 'instructorSlug'),
     highlighted: form.has('highlighted'),
+    enrolmentNote: text(form, 'enrolmentNote'),
+    applicationNote: text(form, 'applicationNote'),
   };
 
   const errors: CourseErrors = {};
@@ -489,6 +500,8 @@ export function parseCourse(form: FormData, context: CourseContext): ParsedCours
     prerequisites: values.prerequisites,
     instructorSlug: optional(values.instructorSlug),
     highlighted: values.highlighted,
+    enrolmentNote: optional(values.enrolmentNote),
+    applicationNote: optional(values.applicationNote),
   };
 
   return { values, fields, edit, errors };

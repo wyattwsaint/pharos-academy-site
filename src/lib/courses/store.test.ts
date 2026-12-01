@@ -6,7 +6,7 @@ import { createApplication, listApplications } from '../application/store.js';
 import { classTally } from '../application/tally.js';
 import { createEphemeralDatabase, runMigrations, type Db } from '../db/client.js';
 import { applicationChildren, courses as coursesTable } from '../db/schema.js';
-import { CATALOGUE } from './catalogue.js';
+import { CATALOGUE, LETTER_OF_THE_WEEK_NOTES } from './catalogue.js';
 import type { Course } from './course.js';
 import {
   createCourse,
@@ -63,8 +63,21 @@ describe('the seeded catalogue', () => {
         stages: [...course.stages],
         dates: [...course.dates],
         highlighted: SPRING_FOUR.includes(course.slug),
+        ...(course.slug === 'letter-of-the-week' && {
+          enrolmentNote: LETTER_OF_THE_WEEK_NOTES.enrolmentNote,
+          applicationNote: LETTER_OF_THE_WEEK_NOTES.applicationNote,
+        }),
       })),
     );
+  });
+
+  it('gives only Letter of the Week enrolment notes after migrations (#329)', async () => {
+    const noted = (await listCourses(db)).filter(
+      (course) => course.enrolmentNote !== null || course.applicationNote !== null,
+    );
+    expect(noted.map((course) => course.slug)).toEqual(['letter-of-the-week']);
+    expect(noted[0]!.enrolmentNote).toMatch(/any time.*prorated to the weeks remaining/i);
+    expect(noted[0]!.applicationNote).toMatch(/office will confirm/i);
   });
 
   it('highlights exactly the four spring classes after migrations (#328)', async () => {
@@ -216,6 +229,33 @@ describe('editing a course', () => {
       prerequisites: before.prerequisites,
     });
     expect((await getCourse(db, 'winter-birds'))?.highlighted).toBe(false);
+  });
+
+  it('keeps the enrolment notes the office writes, and reads none back as null (#329)', async () => {
+    const before = (await getCourse(db, 'backyard-botany'))!;
+    await saveCourse(
+      db,
+      'backyard-botany',
+      {
+        ...editOf(before),
+        enrolmentNote: 'Join any time.',
+        applicationNote: 'The office will confirm your amount.',
+      },
+      'Jill Kilker',
+    );
+    const noted = (await listCourses(db)).find((course) => course.slug === 'backyard-botany')!;
+    expect(noted.enrolmentNote).toBe('Join any time.');
+    expect(noted.applicationNote).toBe('The office will confirm your amount.');
+
+    await saveCourse(
+      db,
+      'backyard-botany',
+      { ...editOf(noted), enrolmentNote: null, applicationNote: null },
+      'Jill Kilker',
+    );
+    const cleared = (await getCourse(db, 'backyard-botany'))!;
+    expect(cleared.enrolmentNote).toBeNull();
+    expect(cleared.applicationNote).toBeNull();
   });
 
   it('refuses a course purchasable as nothing at all', async () => {

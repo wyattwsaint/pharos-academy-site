@@ -19,7 +19,7 @@ import {
 import { SEEDED_EVENTS, type SeedEvent } from '../calendar/event.js';
 import { SEEDED_SCHOOL_YEAR, type Closure, type Term } from '../calendar/year.js';
 import { DAY_TRACKS } from '../courses/schedule.js';
-import { CATALOGUE } from '../courses/catalogue.js';
+import { CATALOGUE, LETTER_OF_THE_WEEK_NOTES } from '../courses/catalogue.js';
 import { ENROLMENT_UNITS, type Course } from '../courses/course.js';
 import { SEEDED_MONEY_SETTINGS, type MoneySettings } from '../money/settings.js';
 import { PEOPLE, seededName, type SeedPerson } from '../people/person.js';
@@ -1214,6 +1214,24 @@ export const MIGRATIONS: readonly Migration[] = [
     statements: [
       `alter table courses add column if not exists highlighted boolean not null default false`,
       `update courses set highlighted = true where slug in ('drawing-and-painting-grades-5-8', 'pilgrims-progress-for-kids', 'insect-explorers', 'what-is-a-community')`,
+    ],
+  },
+  {
+    /**
+     * #329: a course can carry an office-written enrolment note — one line on
+     * its card and class page, and one under the offering on the application.
+     * Two nullable texts, null rendering nothing. Letter of the Week gets its
+     * rolling-enrolment notes once, here; every other course stays without.
+     * Copy only: no price or total reads either column.
+     */
+    id: '0035-a-course-can-carry-an-enrolment-note',
+    statements: [
+      `alter table courses add column if not exists enrolment_note text`,
+      `alter table courses add column if not exists application_note text`,
+      `update courses set
+         enrolment_note = ${literal(LETTER_OF_THE_WEEK_NOTES.enrolmentNote)},
+         application_note = ${literal(LETTER_OF_THE_WEEK_NOTES.applicationNote)}
+       where slug = ${literal(LETTER_OF_THE_WEEK_NOTES.slug)}`,
     ],
   },
 ];

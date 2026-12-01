@@ -251,6 +251,8 @@ function toRow(edit: CourseEdit): Omit<typeof coursesTable.$inferInsert, 'slug'>
     prerequisites: edit.prerequisites,
     instructorSlug: edit.instructorSlug,
     highlighted: edit.highlighted,
+    enrolmentNote: edit.enrolmentNote,
+    applicationNote: edit.applicationNote,
   };
 }
 
@@ -283,6 +285,8 @@ function toCourse(row: CourseRow): Course {
     instructorSlug: row.instructorSlug,
     retiredAt: row.retiredAt,
     highlighted: row.highlighted,
+    enrolmentNote: row.enrolmentNote,
+    applicationNote: row.applicationNote,
     lastEditedBy: row.lastEditedBy,
     lastEditedAt: row.lastEditedAt,
   };

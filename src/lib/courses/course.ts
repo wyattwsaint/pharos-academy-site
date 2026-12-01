@@ -162,6 +162,20 @@ export type Course = {
    * (the billing unit, not a promotion). With none ticked, none of those render.
    */
   highlighted: boolean;
+  /**
+   * The enrolment note (#329): a line in the school's voice under the price on
+   * the class card and in the class page's Cost row — e.g. that new students
+   * are welcome any time, prorated to the weeks remaining. Typed by the office;
+   * null renders nothing. Copy only: no price or total reads it.
+   */
+  enrolmentNote: string | null;
+  /**
+   * The application's version of that note (#329), one more line under the
+   * class's day and time on the Apply page — where the office says it will
+   * confirm a prorated amount. Separate from `enrolmentNote` because a family
+   * applying needs to hear who settles the figure; null renders nothing.
+   */
+  applicationNote: string | null;
   /** The stamp: who saved this course last, and when. Null for the seeded rows. */
   lastEditedBy: string | null;
   lastEditedAt: Date | null;

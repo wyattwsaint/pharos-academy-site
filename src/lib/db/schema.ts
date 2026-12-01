@@ -277,6 +277,12 @@ export const courses = pgTable('courses', {
    * section. Set by the office in the admin; false for everything else.
    */
   highlighted: boolean('highlighted').notNull().default(false),
+  /**
+   * The office's enrolment note (#329) for the card and class page, and its
+   * application counterpart under the offering on Apply. Null renders nothing.
+   */
+  enrolmentNote: text('enrolment_note'),
+  applicationNote: text('application_note'),
   /** The stamp: who saved this course last, and when. Overwritten, never appended. */
   lastEditedBy: text('last_edited_by'),
   lastEditedAt: timestamp('last_edited_at', { withTimezone: true }),

@@ -483,6 +483,18 @@ const FIELDS: {
     rows: 4,
     hint: 'The school writes “None” when there are none — so say something either way.',
   },
+  {
+    name: 'enrolmentNote',
+    type: 'text',
+    optional: true,
+    hint: 'Optional — one line under the price on the class card and class page, e.g. “New students welcome any time — tuition prorated to the weeks remaining.” Leave it empty and nothing shows.',
+  },
+  {
+    name: 'applicationNote',
+    type: 'text',
+    optional: true,
+    hint: 'Optional — one line under the class on the application, e.g. that the office will confirm a prorated amount. Leave it empty and nothing shows. Neither note changes a price.',
+  },
 ];
 
 /**

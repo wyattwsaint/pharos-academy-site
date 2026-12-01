@@ -65,7 +65,13 @@ const DRAWING_AND_PAINTING_DESCRIPTION =
  */
 type SeedCourse = Omit<
   Course,
-  'enrolmentUnits' | 'retiredAt' | 'highlighted' | 'lastEditedBy' | 'lastEditedAt'
+  | 'enrolmentUnits'
+  | 'retiredAt'
+  | 'highlighted'
+  | 'enrolmentNote'
+  | 'applicationNote'
+  | 'lastEditedBy'
+  | 'lastEditedAt'
 >;
 
 const SEEDS: readonly SeedCourse[] = [
@@ -696,9 +702,23 @@ export const CATALOGUE: readonly Course[] = SEEDS.map((seed) => ({
   retiredAt: null,
   // The seed highlights nothing; the spring four are marked by migration 0034.
   highlighted: false,
+  // The seed writes no enrolment notes; Letter of the Week's land by migration 0035.
+  enrolmentNote: null,
+  applicationNote: null,
   lastEditedBy: null,
   lastEditedAt: null,
 }));
+
+/**
+ * Letter of the Week's rolling-enrolment notes (#329), written once by
+ * migration 0035. After that they are the office's to edit or clear.
+ */
+export const LETTER_OF_THE_WEEK_NOTES = {
+  slug: 'letter-of-the-week',
+  enrolmentNote: 'New students welcome any time — tuition prorated to the weeks remaining.',
+  applicationNote:
+    'Joining mid-year? The office will confirm your prorated tuition before you pay.',
+} as const;
 
 /** Alphabetical by title — the order the full-descriptions surface reads in. */
 export function byTitle(courses: readonly Course[]): Course[] {
