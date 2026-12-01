@@ -261,6 +261,32 @@ test.describe('saving a class', () => {
     await expect(page.getByRole('checkbox', { name: 'New this term' })).not.toBeChecked();
   });
 
+  test('writes an enrollment note onto the class page, and clears it (#329)', async ({ page }) => {
+    /*
+     * The subject course, which carries no note, so the public specs' "only
+     * Letter of the Week" never sees this one: written, read, cleared, read.
+     */
+    const NOTE = 'Edited by the suite — join any time.';
+    await page.goto(`/admin/courses/${SUBJECT.slug}`);
+    await expect(page.locator('#enrolmentNote')).toHaveValue('');
+    await page.locator('#enrolmentNote').fill(NOTE);
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByTestId('save-banner')).toHaveAttribute('data-ok', 'true');
+
+    await page.goto(`/classes/${SUBJECT.slug}`);
+    await expect(page.locator('.coursefact-note')).toHaveText(NOTE);
+
+    await page.goto(`/admin/courses/${SUBJECT.slug}`);
+    await expect(page.locator('#enrolmentNote')).toHaveValue(NOTE);
+    await page.locator('#enrolmentNote').fill('');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByTestId('save-banner')).toHaveAttribute('data-ok', 'true');
+
+    await page.goto(`/classes/${SUBJECT.slug}`);
+    await expect(page.locator('.coursefacts')).toBeVisible();
+    await expect(page.locator('.coursefact-note')).toHaveCount(0);
+  });
+
   test('saves a class with no instructor, and the list says one is wanted', async ({ page }) => {
     /*
      * #257. The save succeeding is the acceptance criterion — before this, a

@@ -3,6 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { APPLICATION_PATH, FAITH_QUESTIONS, faithKey } from '../src/lib/application/application.js';
 import { REFERENCE_SHAPE } from '../src/lib/application/reference.js';
+import { LETTER_OF_THE_WEEK_NOTES } from '../src/lib/courses/catalogue.js';
 import { AXE_TAGS, describeViolation } from './axe.js';
 import { fillContactDetails } from './contact-details.js';
 import { previewTotals } from './preview.js';
@@ -1409,3 +1410,35 @@ test.describe('the application page without scripting', () => {
     await expect(page.locator('[data-outcome="received"]')).toBeVisible();
   });
 });
+
+/**
+ * #329: the office's application note sits under Letter of the Week's day and
+ * time, rendered by the server so scripting off reads it too, and under no
+ * other class — the migrations write it on that one course only.
+ */
+for (const javaScriptEnabled of [true, false]) {
+  const scripting = javaScriptEnabled ? 'on' : 'off';
+  test.describe(`the enrollment note with scripting ${scripting} (#329)`, () => {
+    test.use({ javaScriptEnabled });
+
+    test('sits under Letter of the Week and no other class', async ({ page }) => {
+      await page.goto(APPLICATION_PATH);
+      const rows = await page
+        .locator('ul.offerings')
+        .first()
+        .locator('li')
+        .evaluateAll((nodes) =>
+          nodes.map((node) => ({
+            slug: node.querySelector('input')?.getAttribute('value')?.split(':')[0] ?? '',
+            note: node.querySelector('.offering-note')?.textContent?.trim() ?? null,
+          })),
+        );
+      const slug = LETTER_OF_THE_WEEK_NOTES.slug;
+      expect(rows.some((row) => row.slug === slug)).toBe(true);
+      for (const row of rows) {
+        if (row.slug === slug) expect(row.note, row.slug).toBe(LETTER_OF_THE_WEEK_NOTES.applicationNote);
+        else expect(row.note, row.slug).toBeNull();
+      }
+    });
+  });
+}

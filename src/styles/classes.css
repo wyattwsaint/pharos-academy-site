@@ -127,6 +127,15 @@
   color: var(--color-ink-2);
 }
 
+/* #329. The office's enrollment note: words, so not colour-only; gold-ink is AA
+   on the card and its open cream. */
+.classcard-trigger .note {
+  display: block;
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--color-gold-ink);
+}
+
 .classcard-trigger:hover .title,
 .classcard-trigger:focus-visible .title,
 .classcard[data-open] .classcard-trigger .title {
@@ -338,6 +347,14 @@
   margin: 0;
   font-size: 15px;
   color: var(--color-ink);
+}
+
+/* #329. Gold-ink is AA on all three light grounds. */
+.coursefact-note {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.9em;
+  color: var(--color-gold-ink);
 }
 
 .coursefull .btn {

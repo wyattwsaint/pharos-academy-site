@@ -60,6 +60,8 @@ const panelId = `${idPrefix}-${course.slug}`;
     <span class="title">{course.title}</span>
     <span class="when">{course.days.join(' & ')} · {timeLabel(course.start, course.end)}</span>
     <span class="meta">{ageLine(course)} · {priceSummary(course, rates)}</span>
+    {/* #329. The office's words; none written, nothing shown. */}
+    {course.enrolmentNote && <span class="note">{course.enrolmentNote}</span>}
   </button>
 
   <div class="classcard-panel" id={panelId} data-disclosure-panel>

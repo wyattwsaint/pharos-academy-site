@@ -103,7 +103,13 @@ const facts: Fact[] = [
     facts.map((fact) => (
       <div class="coursefact">
         <dt>{fact.term}</dt>
-        <dd>{fact.value}</dd>
+        <dd>
+          {fact.value}
+          {/* #329. The office's enrollment note, inside Cost; none, nothing. */}
+          {fact.term === 'Cost' && course.enrolmentNote && (
+            <span class="coursefact-note">{course.enrolmentNote}</span>
+          )}
+        </dd>
       </div>
     ))
   }

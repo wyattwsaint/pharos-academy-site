@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { SEEDED_SCHOOL_YEAR } from '../src/lib/calendar/year.js';
-import { CATALOGUE } from '../src/lib/courses/catalogue.js';
+import { CATALOGUE, LETTER_OF_THE_WEEK_NOTES } from '../src/lib/courses/catalogue.js';
 import { courseMeetings } from '../src/lib/courses/meetings.js';
 import { coursePrice, priceSummary } from '../src/lib/courses/pricing.js';
 import { SEEDED_MONEY_SETTINGS } from '../src/lib/money/settings.js';
@@ -244,6 +244,38 @@ test.describe('the classes new this term (#328)', () => {
       else expect(row.badge, row.slug).toBeNull();
     }
     for (const slug of HIGHLIGHTED) expect(rows.some((row) => row.slug === slug), slug).toBe(true);
+  });
+});
+
+test.describe('the enrollment note (#329)', () => {
+  const NOTE = LETTER_OF_THE_WEEK_NOTES.enrolmentNote;
+
+  test('sits under the price on Letter of the Week’s card and no other', async ({ page }) => {
+    await page.goto('/classes');
+    const rows = await page.locator('.classcard[data-course]').evaluateAll((nodes) =>
+      nodes.map((node) => ({
+        slug: node.getAttribute('data-course') ?? '',
+        note: node.querySelector('.note')?.textContent?.trim() ?? null,
+      })),
+    );
+    const slug = LETTER_OF_THE_WEEK_NOTES.slug;
+    expect(rows.some((row) => row.slug === slug)).toBe(true);
+    for (const row of rows) {
+      if (row.slug === slug) expect(row.note, row.slug).toBe(NOTE);
+      else expect(row.note, row.slug).toBeNull();
+    }
+  });
+
+  test('sits in the Cost row of Letter of the Week’s page', async ({ page }) => {
+    await page.goto(`/classes/${LETTER_OF_THE_WEEK_NOTES.slug}`);
+    const cost = page.locator('.coursefact').filter({ has: page.locator('dt', { hasText: 'Cost' }) });
+    await expect(cost.locator('dd')).toContainText(NOTE);
+  });
+
+  test('is on no other class’s page', async ({ page }) => {
+    await page.goto('/classes/algebra-1');
+    await expect(page.locator('.coursefacts')).toBeVisible();
+    await expect(page.locator('.coursefact-note')).toHaveCount(0);
   });
 });
 
